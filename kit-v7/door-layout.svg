@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="210mm" height="297mm" viewBox="0 0 1050 1485" role="img" aria-labelledby="title desc" lang="zh-CN">
   <title id="title">门内安装与手工标记 · 把手、拉绳和卷轮</title>
-  <desc id="desc">原把手接了一根用红绳缠好的竹竿。右侧 P 为把手转轴，左端 A 接带快脱扣的牵引绳。将把手原位和斜舌刚好完全缩回的目标位分别画在门内胶带上。两次都在导环 G 下沿给绳做记号，绳沿槽边切线进入卷轮。轮缘和固定底座分别画白线，放线后检查是否对齐、把手是否复位。独立开关切断电机电源。</desc>
+  <desc id="desc">原把手接了一根用红绳缠好的竹竿。右侧 P 为把手转轴，左端 A 接带快脱扣的牵引绳。将把手原位和斜舌刚好完全缩回的目标位分别画在门内胶带上。门敞开、全断电，绳子先不接卷轮。轮缘预计进绳处在门上做一个临时记号。把手在原位和目标位时，分别拉直绳子，对准同一个记号给绳子画线。用尺量两道线的间距，估算收绳量。轮缘和固定底座分别画白线，放线后检查是否对齐、把手是否复位。独立开关切断电机电源。</desc>
   <style>
     text{font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC","Source Han Sans SC",sans-serif;font-size:26px;fill:#153633}
     .head{font-size:44px;font-weight:700}.title{font-size:31px;font-weight:700}.b{font-weight:700}.sm{font-size:23px}
@@ -64,37 +64,24 @@
   <text x="519" y="592" class="pwr b">目标位　斜舌刚好完全缩回</text>
   <text x="519" y="632" class="sm dim">虚线是同一根杆压下后的位置。</text>
 
-  <!-- Quick-release clip, slack line and fixed guide. -->
-  <path d="M200 433L206 453 M217 501Q222 613 297 703Q310 725 310 753V918" stroke="#c52c33" stroke-width="7" fill="none"/>
+  <!-- Direct rope at rest. The two marks are shown separately for clarity. -->
+  <path d="M202 433L286 810" stroke="#c52c33" stroke-width="7" fill="none"/>
   <g transform="rotate(-13 212 475)">
     <rect x="199" y="449" width="26" height="55" rx="10" fill="#fff" stroke="#313f40" stroke-width="3.5"/>
     <rect x="194" y="466" width="36" height="19" rx="4" fill="#b9292f"/>
   </g>
-  <path class="guide" d="M194 476H161V501 M125 687H213L260 643"/>
+  <path class="guide" d="M194 476H161V501"/>
   <text x="77" y="533" class="b">手动快脱</text>
-  <text x="77" y="660" class="b red">留少量余绳</text>
-  <rect x="281" y="740" width="58" height="32" rx="5" fill="#deece7" stroke="#44665f" stroke-width="3"/>
-  <rect x="302" y="740" width="16" height="32" fill="#fff" stroke="#44665f" stroke-width="3"/>
-  <path d="M310 740V772" stroke="#c52c33" stroke-width="7"/>
-  <text x="252" y="763" text-anchor="end" class="b">导环 G</text>
-  <!-- The second mark is nearer the handle. Pull it down to the lower guide edge. -->
-  <g class="wire">
-    <path d="M239 628L273 610 M293 774H327" stroke="#fff" stroke-width="13"/>
-    <path d="M239 628L273 610" stroke="#bc5019" stroke-width="8"/>
-    <path d="M293 774H327" stroke="#006b60" stroke-width="8"/>
-  </g>
-  <path d="M283 612H340V655 M339 774H363" class="guide"/>
-  <circle cx="340" cy="682" r="22" fill="#a44110"/>
-  <circle cx="389" cy="774" r="22" fill="#006b60"/>
-  <g text-anchor="middle" font-weight="700">
-    <text x="340" y="691" style="fill:white">2</text>
-    <text x="389" y="783" style="fill:white">1</text>
-  </g>
-  <text x="378" y="691" class="b pwr">绳上终点线</text>
-  <text x="429" y="783" class="b gnd">绳上起点线</text>
-  <path d="M592 684V774 M581 684H604 M581 774H604" stroke="#46615d" stroke-width="3" fill="none"/>
-  <text x="626" y="724" class="b">拉直量两线间距</text>
-  <text x="626" y="762" class="sm dim">得到绷直后的收绳量</text>
+  <text x="77" y="692" class="b red">牵引绳</text>
+  <path class="guide" d="M170 683H252"/>
+  <rect x="349" y="665" width="553" height="124" rx="14" fill="#ffffff" stroke="#a1bdb7" stroke-width="2"/>
+  <text x="374" y="709" class="b pwr">2 目标位</text>
+  <text x="540" y="709" class="b gnd">1 原位</text>
+  <path d="M378 748H637" stroke="#c52c33" stroke-width="7" stroke-linecap="round"/>
+  <path d="M431 730V766" stroke="#bc5019" stroke-width="8"/>
+  <path d="M577 730V766" stroke="#006b60" stroke-width="8"/>
+  <text x="671" y="716" class="b">用尺量两线间距</text>
+  <text x="671" y="757" class="sm dim">估算收绳量 S</text>
 
   <!-- White witness marks on the rim and stationary plate. -->
   <rect x="248" y="809" width="330" height="214" rx="13" fill="#d8e5e0" stroke="#728e86" stroke-width="3"/>
@@ -106,11 +93,14 @@
   <circle cx="389" cy="918" r="63" fill="#fff8e3" stroke="#c99029" stroke-width="4"/>
   <path d="M389 918V854 M389 918L450 898 M389 918L427 970 M389 918L351 970 M389 918L328 898" stroke="#f3bd36" stroke-width="17"/>
   <circle cx="389" cy="918" r="18" fill="#ffdc69" stroke="#aa781b" stroke-width="4"/>
-  <path d="M310 774V918A79 79 0 0 0 389 997" fill="none" stroke="#c52c33" stroke-width="7" stroke-linecap="round"/>
-  <path d="M285 818V894 M274 878L285 895L296 878" fill="none" stroke="#b9292f" stroke-width="4"/>
-  <text x="77" y="848" class="b red">收绳方向</text>
-  <text x="77" y="941" class="b">固定底座</text>
-  <path d="M190 932H247" class="guide"/>
+  <path d="M286 809L314 935" fill="none" stroke="#c52c33" stroke-width="7" stroke-linecap="round"/>
+  <path d="M301 922L327 948 M327 922L301 948" stroke="#fff" stroke-width="10"/>
+  <path d="M301 922L327 948 M327 922L301 948" stroke="#215c9d" stroke-width="6"/>
+  <text x="77" y="866" class="b sig">门上参照点</text>
+  <text x="77" y="903" class="sm dim">只对齐，不系绳</text>
+  <path d="M168 913V935H294" class="guide"/>
+  <text x="77" y="999" class="b">固定底座</text>
+  <path d="M190 990H247" class="guide"/>
   <path d="M423 918H465 M487 918H532" fill="none" stroke="#43635c" stroke-width="15" stroke-linecap="round"/>
   <path d="M423 918H465 M487 918H532" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/>
   <rect x="612" y="818" width="290" height="74" rx="13" stroke="#d9996d" stroke-width="2.5" fill="#fff1e6"/>
@@ -124,9 +114,9 @@
   <rect x="55" y="1084" width="940" height="292" rx="16" fill="#eef5f2"/>
   <text x="79" y="1134" class="title gnd">先断电做记号，再调收放时间</text>
   <text x="79" y="1193" class="b gnd">01</text>
-  <text x="140" y="1193">底座和导环固定在同一门扇上。绳子沿轮槽切线进入，别斜拉。</text>
+  <text x="140" y="1193">门敞开，绳子先不接卷轮。把轮缘预计进绳的位置标在门上。</text>
   <text x="79" y="1254" class="b gnd">02</text>
-  <text x="140" y="1254">每次轻拉直绳，贴着 G 下沿画线。原位画 1，压到目标位画 2。</text>
+  <text x="140" y="1254">轻轻拉直绳子，对准门上同一个点，原位画 1，压到目标位画 2。</text>
   <text x="79" y="1315" class="b gnd">03</text>
   <text x="140" y="1315">装好留少量余绳。放线后检查把手、斜舌和白线是否一起回位。</text>
   <text x="55" y="1432" class="sm dim">根据旧照重画，尺寸以实测为准。本次新增手动快脱与独立切电，切电不保证松绳。</text>
