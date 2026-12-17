@@ -1,0 +1,44 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>真门测量单 · 卷轮和力矩</title>
+<style>
+*{box-sizing:border-box}body{font:16px/1.65 system-ui,"PingFang SC",sans-serif;color:#153836;background:#f5f6f0;margin:0}main{max-width:820px;margin:0 auto;padding:24px 16px 52px}h1{font-size:26px;margin:8px 0}h2{font-size:18px}a,small{color:#00675f}
+form,section{border:1px solid #d8e2dd;background:white;border-radius:16px;padding:16px;margin:15px 0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px 10px}label{font-size:14px;display:block}input{border-radius:6px;border:1px solid #abc0bf;padding:9px;background:#fff;width:100%;font:inherit;font-size:16px;color:#153836;display:block}label b{font-weight:500;display:block;font-size:13px;color:#4e6663}button{padding:9px 12px;border:1px solid #abc0bf;border-radius:8px;color:#00675f;background:#eff6f2;font:inherit;cursor:pointer;margin:6px 2px 0 0}section{border-top:4px solid #00675f}strong{color:#a63c14}output{white-space:pre-line;font-size:17px;font-weight:600}p{margin:9px 0}.sub{color:#536c67;font-size:14px}textarea{width:100%;font:inherit;min-height:8em}
+@media(max-width:355px){.grid{grid-template-columns:1fr}}@media print{button,a{display:none}body{background:white}form,section{break-inside:avoid}}
+</style><main><small>蓝牙拉动门把手　/　门内测量</small>
+<h1>该收多长的绳，电机要多大力？</h1>
+<p>在获得许可的普通门上，保持门敞开，断电，脱开电机。先用同一条绳、同一个固定导向点和测力计，手拉到斜舌刚完全收回。每次都让把手先自由回位。填三次读数中最不利的值。</p>
+<form id="f" onsubmit="return false">
+<div class="grid">
+<label>手拉行程 S · 毫米<input type="number" min="0" step="any" id="s"><b>从刚好绷直到目标的绳长差</b></label>
+<label>起步余量 L · 毫米<input type="number" min="0" step="any" id="l"><b>从松绳零位到刚好绷直</b></label>
+<label>最大绳力 F · 牛顿<input type="number" min="0" step="any" id="force"><b>在电机一侧沿实际绳路测量</b></label>
+<label>绕绳半径 r · 毫米<input type="number" min="0" step="any" id="r"><b>从轴心到第一层绳中心</b></label>
+<label>轮槽可用长度 U · 毫米<input type="number" min="0" step="any" id="u"><b>保持单层、不碰绳结，扣除滑行和误差</b></label>
+<label>可用工作扭矩 T · 牛米<input type="number" min="0" step="any" id="torque"><b>实际供电和转速下的输出，勿用堵转值</b></label>
+</div>
+<p class="sub">若测力计按千克力显示，读数乘 9.81 得到约多少牛顿。若电机规格为 kgf·cm，乘 0.0981 换成 N·m。无法确认的数据请留空。</p>
+<button type="button" id="sample">填入教学例子</button><button type="reset">清空</button><button type="button" onclick="window.print()">打印测量单</button>
+</form>
+<section aria-live="polite"><small id="source">等待填写</small><br><output id="results"></output><p><strong id="warning"></strong></p><p class="sub">总收绳 S + L。圈数等于总收绳除以 2πr。理想最低扭矩等于 F × r ÷ 1000。本例为了看清白线，选单层、不到一圈的行程。没有估算惯量、冲击、热衰减、固定强度或关门侧压，结果不能决定通电时长。</p></section>
+<label>现场记录<textarea form="f" placeholder="收、等、放各几毫秒？斜舌完全收回了吗？白线有没有逐轮偏移？绳子松了吗？原钥匙和回弹扣合正常吗？"></textarea></label>
+<p class="sub">数据只在本页计算，关闭页面不保存。需要留档请打印。<a href="START.html#door">回到安装与调试</a></p>
+<script>
+const g=id=>document.getElementById(id),fields=['s','l','force','r','u','torque'].map(g)
+function redraw(isDemo=false){
+ const [s,l,force,r,u,t]=fields.map(x=>x.valueAsNumber)
+ g('source').textContent=isDemo?'教学示例 · 非实测':'当前输入 · 未验证'
+ g('warning').textContent=''
+ if(![s,l,force,r,u,t].every(Number.isFinite)||Math.min(s,l,force,r,u,t)<=0){
+   g('results').textContent='请填入六个正数。预留真实松绳量，别让绳子预压把手。';return
+ }
+ const len=s+l, turns=len/(2*Math.PI*r), ideal=force*r/1000
+ g('results').textContent='本次要收 '+len.toFixed(1)+' mm，约 '+turns.toFixed(2)+' 圈\n理论最低扭矩 '+ideal.toFixed(3)+' N·m'
+ const errors=[]
+
+ if(len>=u)errors.push('轮槽余量不足。调整绳路、卷轮或系点后重测，不能靠加时解决。')
+ if(t<=ideal)errors.push('工作扭矩没有余量。重新选型，别靠加压或堵转。')
+ g('warning').textContent=errors.length?errors.join(' '):'数值未超出这两项边界。仍须核对负载余量、驱动电流和断电释放，并从门敞开时开始试。'
+}
+g('sample').onclick=()=>{fields.forEach((x,i)=>x.value=[40,3,4,10,52,0.09][i]);redraw(true)}
+g('f').oninput=()=>redraw();g('f').onreset=()=>setTimeout(()=>redraw());redraw()
+</script></main></html>

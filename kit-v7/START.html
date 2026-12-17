@@ -1,0 +1,782 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>蓝牙拉动门把手 · 本地蓝牙跟做手册</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f6f0;color:#1a3331;font:16px/1.82 "PingFang SC","Microsoft Yahei",sans-serif}main{max-width:900px;margin:auto;padding:0 18px 60px}
+header{padding:28px 0 15px;color:#027665;font-weight:700;letter-spacing:.08em}
+a{color:#006d62;text-underline-offset:3px}nav{display:flex;gap:6px;position:sticky;top:0;background:#f5f6f0;padding:10px 0;z-index:1}nav a{flex:1;background:#e1ede6;color:#09594f;font-weight:600;text-align:center;border-radius:8px;text-decoration:none;padding:8px 0;font-size:14px}
+section{padding:24px 30px;background:white;border:1px solid #d8e3dc;border-radius:16px;margin-bottom:20px;scroll-margin-top:80px;overflow-wrap:anywhere}h1,h2{line-height:1.35;font-weight:700}h1{font-size:26px;margin:4px 0 20px}h2{color:#00675e;font-size:21px;margin:34px 0 13px;border-top:1px solid #e5ebe4;padding-top:19px}strong{color:#9d3c1d}
+code{font: .91em/1.7 ui-monospace,monospace;color:#075951;background:#ecf4f0;padding:2px 4px;border-radius:4px}pre{padding:13px 14px;background:#103633;border-radius:10px;white-space:pre-wrap;overflow-wrap:anywhere}pre code{color:#edf6e7;background:none;padding:0}li{margin-bottom:8px}ul,ol{padding-left:22px}table{font-size:14px;border-spacing:0;width:100%;line-height:1.65;text-align:left}thead{background:#e6efea}td,th{padding:10px;border-bottom:1px solid #dfebe4;vertical-align:top}td:first-child{min-width:84px}td:empty{height:38px}div.sheet{overflow-x:auto}td p{margin:0}button{border:1px solid #b3c7c2;background:white;border-radius:8px;padding:7px 10px;font:14px inherit;color:#06594b;cursor:pointer}
+@media(max-width:600px){main{padding:0 10px 40px}section{padding:18px 14px}h1{font-size:22px}h2{font-size:19px}nav a{font-size:13px}table{font-size:13px}th,td{padding:8px 5px}td:first-child{min-width:56px}table:has(tr>td:nth-child(6)){min-width:560px}}
+@media print{body,section{background:white}section{padding:0;border:0;page-break-before:always}section:first-of-type{page-break-before:avoid}nav,button{display:none}pre code{color:black}}
+section img{display:block;max-width:100%;width:100%;height:auto} @media(max-width:650px){nav{display:grid;grid-template-columns:repeat(3,1fr)}section{scroll-margin-top:125px}}</style><main><header>直连版　/　V7　·　操作手册</header><nav><a href="#steps">跟做顺序</a><a href="#door">上门安装</a><a href="fit.html">行程计算 ↗</a><a href="quick.html">手机速查 ↗</a><a href="#device">基础电路</a><a href="#phone">手机配对</a></nav><section id="steps"><h1>蓝牙拉动门把手｜V7 本地直连跟做手册</h1>
+<p><strong>一个现成的手机 App，配一块 ESP32-C3。</strong> 电脑只负责安装、登记和调试。手机初次在屋内登记，之后可以在没有网络的地方就近操作。使用现成 App 即可，无需注册项目账号或开通服务器。安装 App 和下载工具时仍需取得安装包。</p>
+<p><a href="quick.html">手机读写速查</a>　·　<a href="#phone">安卓和 iPhone 详细操作</a>　·　<a href="bench-wiring.pdf">接线图</a>　·　<a href="#device">板上程序</a>　·　<a href="#door">门内安装</a>　·　<a href="fit.html">行程计算</a></p>
+<p><strong>用蓝牙直连主控。</strong> 手机端使用 <a href="https://www.nordicsemi.com/Products/Development-tools/nRF-Connect-for-mobile">Nordic 的 nRF Connect for Mobile</a>，直接读写主控提供的蓝牙数据。手机不需要编程。先连接已登记的设备，读 603 确认模式，再向 602 写入一个字节，最后重读 603。</p>
+<p><strong>先在不接电机时验证绑定。</strong> 本版是教学复现，电脑可模拟控制流程。安卓、iPhone、主控、供电、机构与门锁尚未一起实测。主控只认一台已登记手机的蓝牙凭据，不能验证实际操作者，也不限制同一手机上其他有权限的应用。保管手机、板子及 USB 接口，勿开启远程串口或分享配对文件。参考 <a href="https://developer.android.com/develop/connectivity/bluetooth/ble/ble-overview">Android BLE 安全说明</a>。</p>
+<p><strong>先确认门是否适合。</strong> 只在获得许可、另有通行方式、压下内把手就能收回斜舌的普通练习门上测试。避开防火门、疏散门、唯一出入口及反锁场景。保留原钥匙、随手可脱开的绳路和独立电机断电开关，确保断电也能徒手出门。没有位置开关，程序无法检测到位或卡滞。请安排人在室内看护，不能把这套实验装置当作唯一进门方式或成品门锁。</p>
+<h2>01–07　先看竹竿和卷轮，再跑电脑模拟</h2>
+<p><strong>当年的把手是怎么加长的？</strong> 我在山里找了一根小竹子，用红绳一圈圈缠好，接在原门把手上。沿竹竿外端往下看，连到黄色卷轮的那段细绳才是牵引绳。电机收绳时，竹竿带着把手向下转。放绳后，把手靠原有弹簧回位。</p>
+<ul>
+<li><strong>竹竿有多长才合适？</strong> 先试原把手。拉力方向相近时，把系绳点向外移通常能省力，也需要多收一些绳。把转轴到绳子拉力作用线的垂直距离叫作力臂。按<a href="#door">第 26 段</a>实测，换了系点就重新量行程和拉力。</li>
+<li><strong>卷轮转多少？</strong> 假设绕线处直径 20 mm，一圈约 62.8 mm。行程 40 mm 加上松量 3 mm，总收绳量 43 mm，大约 0.68 圈。这里只演示算法，自己的数据填进<a href="fit.html">测量单</a>。</li>
+</ul>
+<p>解压整个包，找到同时有 <code>try_it.py</code> 和 <code>firmware</code> 文件夹的 <strong>kit-v7</strong> 目录。所有电脑命令都从这里执行。Windows 打开此目录，在空白处右键选「在终端中打开」，使用 PowerShell。Mac 打开终端，输入 <code>cd </code>（后有空格），把文件夹拖入，再回车。不要双击脚本。安装 <a href="https://www.python.org/downloads/">Python 3</a> 时建议选 3.11 或 3.12，Windows 需有 Python Launcher 或将下文 <code>py -3</code> 换成可用的 <code>python</code>。</p>
+<p><strong>Mac 终端</strong></p>
+<pre><code class="language-sh">python3 --version
+python3 try_it.py
+</code></pre>
+<p><strong>Windows PowerShell</strong></p>
+<pre><code class="language-powershell">py -3 --version
+py -3 try_it.py
+</code></pre>
+<p>这一步不用安装第三方库。电脑使用跟主控相同的 <code>handle_core.py</code>，用模拟时钟演示动作，不连接手机、串口或电机。看这几行就够了。</p>
+<div class="sheet"><table>
+<thead>
+<tr>
+<th>操作</th>
+<th>应看到</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>未验证，随后模拟认证通过</td>
+<td><code>LOCKED</code> → <code>SIM</code></td>
+<td>电脑假设绑定已成功，只验证后面的逻辑</td>
+</tr>
+<tr>
+<td>用文本发 01，改用 HEX 发 01</td>
+<td><code>BAD DATA</code> → <code>SIM</code></td>
+<td>前者是两个字节，后者是一个</td>
+</tr>
+<tr>
+<td>进行中再发</td>
+<td><code>BUSY</code></td>
+<td>不延长动作</td>
+</tr>
+<tr>
+<td>运行至 100、1100、1200 ms</td>
+<td>等待、放线、<code>TEST</code></td>
+<td>这是随包的演示时间，非零输出应为 0</td>
+</tr>
+<tr>
+<td>完成后在同一连接上再发</td>
+<td><code>USED</code></td>
+<td>同一次连接只执行一轮</td>
+</tr>
+</tbody></table></div>
+<h2>08　材料与选择条件</h2>
+<div class="sheet"><table>
+<thead>
+<tr>
+<th>准备</th>
+<th>选型或用量</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>把手与牵引</td>
+<td>牵引绳、导向环、可徒手脱开的接头、尺和测力计。要复现原机延长杆，再准备一段完整无裂纹的小竹子、缠绕用的红绳和适配把手的防转夹具。长度按实测决定</td>
+</tr>
+<tr>
+<td>主控</td>
+<td>参考 <a href="https://docs.espressif.com/projects/arduino-esp32/en/latest/boards/ESP32-C3-DevKitM-1.html">ESP32-C3-DevKitM-1</a> 1 块，芯片和闪存需符合下节固件要求。备一根匹配的数据线。照片中的<a href="https://wiki.luatos.com/chips/esp32c3/board.html">合宙板</a>有多个版本，先查引脚与下载方式</td>
+</tr>
+<tr>
+<td>执行部分</td>
+<td>1 只带齿轮箱的有刷直流 TT 电机、适合输出轴的带槽卷轮和固定件。以<a href="https://www.adafruit.com/product/3777">这类 3–6 V TT 电机</a>为例，按实际型号核对额定电压、启动与堵转电流。卷线处直径 20 mm 仅作估算，测自己的轮子</td>
+</tr>
+<tr>
+<td>驱动</td>
+<td>1 块有续流保护和散热片的 L298N 模块，支持 3.3 V 逻辑控制，ENA 可独立控制，取下 5V_EN 后明确可从 5V 口外接逻辑电源。先看<a href="https://handsontec.com/dataspecs/module/L298N%20Motor%20Driver.pdf">常见模块说明示例</a>并核对自己买的板。模块规格、跳帽和接线优先于外观</td>
+</tr>
+<tr>
+<td>供电与测量</td>
+<td>主控 USB、逻辑 5 V 稳压、电机 6 V 可限流直流电源各一路。备独立直流开关、匹配电流的导线端子和过流保护、10 kΩ 电阻 1 只、万用表、绝缘夹线、支架和底板。只接成品低压输出端。先查<a href="https://www.st.com/resource/en/datasheet/l298.pdf">驱动压降与限制</a>，按负载与整条线路的允许值设置限流，避免人为堵转。9 V 方电池仅出现在老照片里</td>
+</tr>
+<tr>
+<td>手机</td>
+<td>安装 nRF Connect for Mobile，备一台未登记的手机测拒绝访问。可依次验证安卓和 iPhone，换机前要在主控清除旧绑定</td>
+</tr>
+</tbody></table></div>
+<h2>09　只留主控和 USB 数据线</h2>
+<p>先关掉占串口的其他工具。已装兼容 MicroPython 的也装下列工具，之后跳过擦写。参考 <a href="https://docs.espressif.com/projects/esptool/en/latest/esp32c3/esptool/basic-commands.html">esptool 5 命令</a>和 <a href="https://docs.micropython.org/en/latest/reference/mpremote.html">mpremote</a>。这里把虚拟环境放在项目外，后面用同一个终端。下方安装工具时先不要接主控。</p>
+<p><strong>Mac 终端</strong></p>
+<pre><code class="language-sh">python3 -m venv ../handle-tools
+source ../handle-tools/bin/activate
+</code></pre>
+<p><strong>Windows PowerShell</strong>　第二行只把当前终端的 Python 指向刚建的环境。</p>
+<pre><code class="language-powershell">py -3 -m venv ..\handle-tools
+$env:Path = &quot;$PWD\..\handle-tools\Scripts;$env:Path&quot;
+</code></pre>
+<p><strong>两边通用</strong>　先不连接板，执行下面两行。插板后再执行最后一行，对照新增端口。新开终端时要回到同一目录，重做上面的第二行并重新指定端口。</p>
+<pre><code class="language-sh">python -m pip install --prefer-binary &quot;esptool&gt;=5,&lt;6&quot; mpremote
+python -m mpremote connect list
+</code></pre>
+<p>只选下列与你的系统相符的一条，替换示例值。后续 <code>&quot;$PORT&quot;</code> 保留原文即可。拔插或刷写后若端口变化要重新设置。</p>
+<ul>
+<li>Mac 示例　<code>PORT=/dev/cu.usbmodem101</code></li>
+<li>Windows PowerShell 示例　<code>$PORT=&quot;COM5&quot;</code></li>
+</ul>
+<p>读取芯片和闪存信息。这一步不擦写。如连接不成功，释放串口、检查数据线和 USB 转串口驱动，按板卡说明进入下载模式。常见方式为按住 BOOT，按下并松开 RESET，再松开 BOOT。写好后别再按住 BOOT 启动。</p>
+<pre><code class="language-sh">python -m esptool --chip esp32c3 --port &quot;$PORT&quot; flash-id
+</code></pre>
+<p><strong>新空白板才按此例擦写。</strong> 先查 <a href="https://micropython.org/download/ESP32_GENERIC_C3/">MicroPython C3 下载和适用条件</a>，芯片修订版 3（常显示 v0.3）或更新，至少 4 MiB 闪存。下载匹配的完整稳定版 <code>.bin</code>，不要用 <code>.app-bin</code>，放到当前目录，重命名为 <code>c3.bin</code>。已有文件或固件先按原开发方式另存，涉及加密或受管理的板卡不要按空板流程操作。未核对芯片、端口、备份或板子所属权就停在这里。下两行逐条执行，<strong>第一行会擦除整板</strong>。核实成功后才执行第二行。</p>
+<pre><code class="language-sh">python -m esptool --chip esp32c3 --port &quot;$PORT&quot; erase-flash
+python -m esptool --chip esp32c3 --port &quot;$PORT&quot; write-flash 0x0 c3.bin
+</code></pre>
+<p>按 RESET，复查端口，再进交互窗口。此后文中「进串口」都是这一行。</p>
+<pre><code class="language-sh">python -m mpremote connect &quot;$PORT&quot; repl
+</code></pre>
+<p>按回车，出现 <code>&gt;&gt;&gt;</code> 后只输入代码本身，逐行回车。应看到 2，导入无异常。没有提示时在<strong>电机已断电</strong>的前提下按 Ctrl+C。退出串口用 Ctrl+]。不要在 <code>&gt;&gt;&gt;</code> 内输入 <code>python -m ...</code>。</p>
+<pre><code class="language-python">1 + 1
+import bluetooth
+b = bluetooth.BLE()
+print(hasattr(b, &#39;gap_pair&#39;), hasattr(b, &#39;gap_passkey&#39;))
+</code></pre>
+<p>两项都要显示 <code>True</code>。这是初筛，实际还须验证 NimBLE 配对、密钥存取和重连。不要在这里调用 <code>b.active(True)</code>。配对模块需要在蓝牙启动前装好回调。</p>
+<h2 id="bench">10–13　测引脚、断电接线、空载点动</h2>
+<p>回到电脑终端，工作目录仍是 <code>kit-v7</code>。板根目录写作 <code>:/.</code>。先传四个文件并核对文件列表。</p>
+<pre><code class="language-sh">python -m mpremote connect &quot;$PORT&quot; fs cp firmware/settings.py firmware/driver.py firmware/boot.py firmware/bench.py :/.
+python -m mpremote connect &quot;$PORT&quot; fs ls :/
+</code></pre>
+<ol>
+<li>只留 USB，板子重新上电，进串口。在驱动板和电机均拔掉时，逐行输入 <code>import bench</code>、<code>bench.check()</code>。GPIO5、6、4 各高约 3 秒、低 1 秒，每次只量一脚，可重复运行。预期约 3.3 V 和 0 V。<strong>接上驱动板后不再运行 check。</strong></li>
+<li>退出串口，全部断电。按<a href="bench-wiring.pdf">接线图</a>和<a href="#device">固件说明第 1–3 节</a>逐项核对。GPIO4 → ENA 信号脚，ENA 经 10 kΩ 到 GND，GPIO5 → IN1，GPIO6 → IN2。移除 ENA 跳帽后别误连 5 V 一侧。VS、VSS 按模块资料识别。先不接电机检查待机，再断电接 OUT1、OUT2。</li>
+<li>电机固定、无轮无绳。蓝板 USB → 逻辑电源 → 电机电源，确认轴不自行转。再进串口，先输入 <code>import bench</code>。单独执行 <code>bench.jog(1, 60, &#39;JOG&#39;)</code>。等轴完全停稳后，单独执行 <code>bench.jog(-1, 60, &#39;JOG&#39;)</code>。从轴端看，画下方向 1 的箭头。<strong>这是实际通电的单次点动</strong>，20–100 ms，仅供裸轴检查，独立于蓝牙模拟开关。异常先关电机电源。结束先断电机，再断逻辑和 USB。</li>
+</ol>
+<h2>14–19　安装 App，登记一部手机，验证模拟动作</h2>
+<p><strong>14　装好应用。</strong> 小米等安卓手机可从 <a href="https://github.com/nordicsemi/Android-nRF-Connect/releases">Nordic 官方 Android 发布页</a> 或 Google Play 安装。iPhone 查阅<a href="https://apps.apple.com/cn/app/nrf-connect-for-mobile/id1054362403">中国区 App Store</a>的系统兼容要求。开启蓝牙并允许附近设备或蓝牙权限，停在扫描页。<a href="#phone">分系统操作说明</a>里有下载、权限、读写和换机步骤。</p>
+<p><strong>15　电机、驱动与电源全部断开，只给主控接 USB。</strong> 确认 <code>settings.py</code> 里的 <code>OUTPUT_ENABLED = False</code>。用 Ctrl+] 退出串口，在电脑终端传两个模块，最后传 <code>main.py</code>。检查七个文件齐全。下面最后一条进入串口。</p>
+<pre><code class="language-sh">python -m mpremote connect &quot;$PORT&quot; fs cp firmware/handle_core.py firmware/pairing.py :/.
+python -m mpremote connect &quot;$PORT&quot; fs cp firmware/main.py :/main.py
+python -m mpremote connect &quot;$PORT&quot; fs ls :/
+python -m mpremote connect &quot;$PORT&quot; repl
+</code></pre>
+<p>只接主控时，按 Ctrl+C，再按 Ctrl+D 重启程序。第一次看到 <code>HL-</code> 和六位设备号、<code>SIM/TEST</code>、<code>NOT PAIRED</code> 后等待 <code>&gt;&gt;&gt;</code>。还没登记时，正常开机不会广播。若出现其他错误，先停在这里。</p>
+<p><strong>16　只在室内首次登记时用串口逐行输入。</strong> 把手机放在手边，第二行回车后有 60 秒。不要把以下命令写进开机程序。</p>
+<pre><code class="language-python">import main
+main.enroll(&#39;PAIR&#39;)
+</code></pre>
+<p>点 Scan，按串口上的完整设备名选择 Connect。主控发起配对。把串口 <code>PASSKEY</code> 后的六位临时数字填入手机系统配对框，保留开头的零。设备号只用来找设备。见到 <code>SAVED. Reset the board.</code> 后待脚本退出，关掉残留连接，给主控断电重启。不要录下真实配对码。没有保存提示或出现意外配对方式，按<a href="#phone">手机排错</a>处理，不要接电机。</p>
+<p><strong>17–18　回到 App 重新连接。</strong> 展开以 <code>5132b601</code> 开头的服务。下文的三个数字取自 UUID 第一段的末尾。对照<a href="quick.html">手机速查</a>。</p>
+<ol>
+<li>找 <code>5132b603</code>，点 Read。看到 <code>SIM</code>（<code>53 49 4D</code>）才继续。想看中间变化时可打开 Notify。</li>
+<li>找 <code>5132b602</code>，选 Write Request（有响应写入）与 HEX 或 Byte array。只填 <code>01</code>，只按一次发送。切勿选文本、定时发送或自动重试。</li>
+<li>保持连接，等几秒，再读 <strong>603</strong>。预期 <code>TEST</code>（<code>54 45 53 54</code>）。手机提示写入成功仅说明蓝牙写入得到了响应。看不到结果只重读状态，别补发。</li>
+</ol>
+<p><strong>19　电机仍然断电。</strong> 已登记的手机先断开。重启后，不开放登记，用未登记手机验证它不能取得可操作状态或触发动作。在已登记手机上关闭移动数据和 Wi-Fi，保持蓝牙开启，重新连接，确认无需再输码就能完成 <code>SIM → TEST</code>。若陌生手机也能操作、重启后丢失绑定或重新要求配对，停止测试。换手机要从室内 USB 清除主控记录，不能在门外直接换绑。</p>
+<h2>20–24　装卷轮，核对转向、停稳和绳路</h2>
+<p>这一步保持 <code>OUTPUT_ENABLED = False</code>。串口开启的临时调试模式只对本次启动有效，不能将点动或 <code>main.live</code> 写进启动程序。</p>
+<ul>
+<li>全部断电，按图接回控制线、下拉、共地、逻辑电源、电机和带独立开关的电源。先断开电机开关。固定电机和卷轮，在轮缘和底座分别画一道对齐的白线。核对轴端箭头，装好护罩。首次试转不挂绳，确认轮子不蹭壳、不碰线。</li>
+<li>只接 USB。用纯文本编辑器改电脑里的 <code>firmware/settings.py</code>，<code>OUTPUT_ENABLED = False</code> 保持不变。首次将 <code>WIND_MS</code> 和 <code>RELEASE_MS</code> 均改为 20，保留 <code>WAIT_MS = 1000</code>、<code>LIMIT_MS = 1800</code>。保存后从终端重传，重新启动，确认模拟模式。</li>
+</ul>
+<pre><code class="language-sh">python -m mpremote connect &quot;$PORT&quot; fs cp firmware/settings.py :/settings.py
+python -m mpremote connect &quot;$PORT&quot; repl
+</code></pre>
+<ul>
+<li>手机断开，电机电源已物理切断。用 Ctrl+C、Ctrl+D 让板子重新载入设置，见到 <code>SIM/TEST</code> 后再按 Ctrl+C。看到 <code>&gt;&gt;&gt;</code> <strong>逐行</strong>手动输入以下命令，禁止写入开机文件。</li>
+</ul>
+<pre><code class="language-python">import main
+main.live(&#39;MOTOR&#39;)
+</code></pre>
+<ul>
+<li>确认串口模式 <code>ACK/DONE</code>，保持串口程序运行。先开驱动逻辑，检查待机，再合电机开关。远离轮子，开关在手边。已登记手机重新连接，读 603 确认 <code>BENCH</code>，在 602 有响应写入一次 HEX <code>01</code>，保持连接，结束后重读 603。看白线是否依次正转、停稳、反转、停止。用慢放对比，确认转动方向与计划入绳侧相符。蓝牙断开后仍在电机模式，切断电机电源并复位后才回到模拟。<strong>收到 DONE 只代表时序走完</strong>。</li>
+<li>先切断电机电源，断开手机，再关逻辑、拔 USB。完全停稳后，按卷轮结构固定绳头，沿槽单层试铺，另一头沿切线引到导向环。轻放松一点，观察绳子会不会脱槽、碰挡边或绕轴。不要用手带着电机转，不硬扳减速箱。下次通电空转前先卸绳。</li>
+<li>只上 USB、核对模拟模式、调一项、重传设置、重启、临时启用、重新连接、确认 BENCH、再发一次。时长均为正整数毫秒，三段之和严格小于整轮上限，上限不可大于 5000 ms。使能关闭没有保持力。若轮子仍在转不要换向，先断电，确认停稳所需间隔。每次记录白线起止位置。20 ms 只用来开始空转检查，空载表现不能预测带载行程或停机位置。</li>
+</ul>
+<div class="sheet"><table>
+<thead>
+<tr>
+<th>轮次</th>
+<th>入绳侧与转向</th>
+<th>收 / 等 / 放 ms</th>
+<th>换向前是否停稳</th>
+<th>白线停点、偏摆或干涉</th>
+<th>回执</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>2</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>3</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+</tbody></table></div>
+<h2>25–36　从门内安装到门外实测</h2>
+<p>先读<a href="#door">真门安装与验收</a>，特别是第 31 段“反转前弹簧已把轮子带回去”的情况。上门还要准备尺、测力计、可靠的固定板和配套夹具、带快拆的拉绳、导向环、匹配负载的限力装置、护罩、独立低压电源和电机电源开关。延长杆按实测决定。买电机前可以先看第 26、27 段。</p>
+<div class="sheet"><table>
+<thead>
+<tr>
+<th>配置</th>
+<th>手机读 603</th>
+<th>是否能带电机</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>OUTPUT_ENABLED = False</code>，正常上电</td>
+<td><code>SIM</code></td>
+<td>仅走模拟流程</td>
+</tr>
+<tr>
+<td>同上，再在 USB 串口调用 <code>main.live(&#39;MOTOR&#39;)</code></td>
+<td><code>BENCH</code></td>
+<td>临时通电调试，重启回到 SIM</td>
+</tr>
+<tr>
+<td>完成校准后，改为 <code>OUTPUT_ENABLED = True</code>，重传并重启</td>
+<td><code>TIMED</code></td>
+<td>不用电脑，等已登记手机发出指令。上电、重连均不自行转动</td>
+</tr>
+<tr>
+<td>BENCH 或 TIMED 检测到动作中断连或整轮超时</td>
+<td><code>FAULT</code></td>
+<td>本次启动不再接动作。先切电、卸力、检查和恢复机械起点，再现场重启</td>
+</tr>
+</tbody></table></div>
+<p>在电脑上运行 <code>python3 door_demo.py</code> 或 Windows 的 <code>py -3 door_demo.py</code>。会看到虚拟输出和时间，既不连手机，也不碰电机。把 <code>ACK</code> 读成“程序接下了这一轮”，<code>DONE</code> 读成“时间走完了”。一旦没开、回位不明或中途断电，先停止操作。重启会清掉故障状态，无法判断实物位置。</p>
+<h2>运行测试</h2>
+<p>在 <code>kit-v7</code> 目录，Mac 运行 <code>python3 -B -m unittest discover -s tests -v</code>，Windows 运行 <code>py -3 -B -m unittest discover -s tests -v</code>。这些测试使用虚拟时钟和蓝牙替身，能检查状态转换、密钥处理、断连和拒绝重复指令。它们不能证明某台真手机可配对，更不能证明某扇门能打开。</p>
+<a href="#steps">返回跟做顺序 ↑</a></section><section id="door"><h1>第 25–36 段｜装到门上，调到能开也能关</h1>
+<p><strong>原机用的是一根小竹子。</strong> 我在山里找到它，用红绳一圈圈缠好，接在门把手上作延长杆。竹竿外端连到黄色卷轮的那段细绳负责牵引。</p>
+<p>本版由已绑定的手机通过 <a href="https://www.nordicsemi.com/Products/Development-tools/nRF-Connect-for-mobile">nRF Connect for Mobile</a> 直接连接门内主控。无需注册平台，操作时无需联网。ESP32-C3 上的 MicroPython 程序按设定时间收绳、停、放绳。实际拉动情况看三处，门边的斜舌、把手上的指针、卷轮上的白线。配合可独立断电的开关、护罩和可徒手卸力的接头，保留另一条进出途径。没有位置反馈，不能把这套教学装置当作可靠门禁。</p>
+<p><a href="door-layout.svg">定位图</a>　·　<a href="fit.html">测量单</a>　·　<a href="bench-wiring.pdf">接线图</a>　·　<a href="#device">程序设置</a>　·　<a href="#phone">手机操作</a></p>
+<h2>25　先确认原来的锁怎么工作</h2>
+<ul>
+<li>只选自己有权安装、允许加装夹具的普通门。先取得房东等相关方同意。此教程避开防火、防烟、疏散、公共通道、唯一出口、儿童可接触绳索的场合及用途不明的门。不能改变原有锁止或逃生功能。若不确定门的用途、承载或锁具类型，先由门锁或消防专业人员现场核对。可参考<a href="https://www.mem.gov.cn/gk/zfxxgkpt/fdzdgknr/202106/t20210625_389980.shtml">应急管理部关于高层民用建筑消防安全的规定</a>和<a href="https://www.london-fire.gov.uk/safety/the-home/fire-doors">防火门改动注意事项</a>。</li>
+<li>门稳妥敞开，手动下压室内执手。只适用于未反锁时单压内把手就能完全收回斜舌的门。钥匙锁栓、旋钮、上提动作和自动锁定逻辑不在执行机构的能力内。若关门后锁止方式改变，先确认实际门型，不拆掉任何锁止件。</li>
+<li>用可移除的胶带作指针。在门扇固定处标出自然位置、斜舌<strong>刚好全部退入</strong>的位置。每次都松手确认斜舌自行完全弹出。试三次，记录是否有卡滞、是否仍有超过目标的安全行程。位置不重复、把手不自回、碰到底才能收净时，停止改装。</li>
+<li>改装前先记住正常执手手感、钥匙操作和关门扣合情况。完成后都要复查。安装过程中也要能直接徒手出门，不能把找快拆扣当成开门的前置步骤。</li>
+</ul>
+<h2>26–27　测实际负载，再买电机或定卷轮</h2>
+<ol>
+<li>先试原把手。系点 A 用软衬防滑夹具和可徒手卸力的接头，避开握持区、锁孔、旋钮和门框。若要像原机那样加长把手，选一段完整、无裂纹的小竹子，修圆两端、磨掉毛刺，再用红绳缠好。复现时建议用适配执手截面、带软垫的防转夹具固定竹竿。牵引绳接在竹竿外端。断电手拉检查，若有开裂、滑移、转动或把手不能自行复位，停止试装。加长后查与门扇饰件、人体和周围设施的间隙，重新量力与行程。避免开放绳圈、长垂线、易脱落的重杆和会夹手的结构。</li>
+<li>在同一扇门内定位导向环和底座。保持真实出线方向。先把绳子接在 A，导向后下端用手拉，不接电机。手柄在静止位、线刚好绷直时紧贴同一出口做标记一。拉至目标做标记二。量两标记间的距离 S，做三次取最大值。再用测力计在<strong>卷轮侧</strong>沿绳路缓慢拉三次，记录全程峰值 F。关门后可能有额外侧压，敞门测量不代表关门必然成功。</li>
+<li>保留不预压把手的一点松量，测出从松弛到拉直的长度 L。量轴心到第一层绳中心的有效半径 r。取下卷轮试铺一段绳，避开绳结和轮缘，预留停机滑行与测量误差，量出单层可用长度 U。要求 <strong>S + L &lt; U</strong>。本例特意让一趟行程少于一圈，方便肉眼判读白线。若出现绕叠、绳槽余量不够或圈数看不清，先调整轮径、绳路或系点并重测。</li>
+<li>举例，S = 40 mm、L = 3 mm、r = 10 mm、U = 52 mm、F = 4 N，需要约 0.68 圈。理想最低轴扭矩 F × r / 1000 = 0.040 N·m。选型还要覆盖摩擦、加速、负载变化、轴侧向受力和驱动压降。看减速输出轴的<strong>工作</strong>扭矩与速度、实际电机端电压、电流和温升，不拿堵转值当工作值。参考<a href="https://inpp.ohio.edu/~meisel/PHYS2001/file/Lecture10_Torque1_ZM2017.pdf#page=15">力矩与力臂</a>及<a href="https://www.pololu.com/product/4785/faqs">电机关于堵转和齿轮损伤的说明</a>。<a href="fit.html">测量单</a>只排查明显不匹配，不能给出通用通电时间。</li>
+<li>换电机、改变出线侧或改动接线后，<strong>重新核对方向</strong>。保持 <code>OUTPUT_ENABLED = False</code>，断电拆下轮绳，固定电机，按<a href="#device">裸轴检查</a>重新标出方向一。装轮后先断电比对。绳子贴着轮缘那一点沿方向一转动时必须远离导向环，方向二应放线。若反了，切断全部电源后再调整这只两线有刷直流电机的两根输出接线，重新裸轴测试。重新拍照标记端子和走线。</li>
+<li>空载检查只确认方向和时序。先核对实测拉力、行程与承载余量。有条件时，可用相近阻力和回弹的负载在台架复核。使用实际供电、卷轮和绳路，确认转动区有防护，并使用匹配的独立限力装置和过流保护。用临时模式从已确认安全的小步开始，观察松线、收线方向、启动、断电后的滑行和反转。<strong>正常跑完一轮时，程序会按时反转。</strong> 若停驱动后卷轮已自行回到起点，接着反转可能倒绕，先换合适的传动方案。没有可控的停机余量、会卡死或断电妨碍手动通行时，不安装。</li>
+</ol>
+<h2>28　用空壳比位置，固定底座</h2>
+<p><img src="door-layout.svg" alt="门内安装位置与绳路"></p>
+<ul>
+<li><strong>先定相对位置。</strong> 整机断电。以门把手转轴 P 为参照，把空壳放到系绳点 A 的斜下方比位置，标出轴心和出线口后移开空壳。让绳沿轮槽边缘的切线进入。侧视时绳中心、导向环和轮槽在一个工作平面内。走过整段行程时不蹭壳、不顶锁面、不爬轮缘。全开、半开、关门三个位置空手检查与墙、门框和衣物的间隙。</li>
+<li><strong>再选承载件。</strong> 在能可靠受力且获准装夹的部位，用带防滑衬垫、能承受实测拉力及偏转力矩的可拆安装座。先固定座，再按安装座说明将带压条的电机底板用配套螺钉与防松件锁牢。卷轮锁在匹配的输出轴上，导环牢靠，转动区加防护。安装点、螺钉规格和紧固力矩取决于门材及安装座，不按照片估孔距，不盲钻门板或锁体，不用临时纸胶带吊装。若只有薄饰板、夹不牢、夹具妨碍关门或无法核实承载，就换适配底座或停止安装。</li>
+<li><strong>以带长孔的安装板为例。</strong> 在适配的可拆底座上装电机支架和压条，螺钉先带住。用直线模拟绳路，横向滑动安装板，让直线与轮槽相切。再从门侧面观察，调整导环支架的离门高度，让绳正对槽中心。按安装座要求紧固，装上护罩。复查整段绳路与门扇全开范围，确认螺钉不顶电路板、护罩不碰线，卷轮不会蹭壳。导环、线束也要随门扇移动。</li>
+<li><strong>验固定。</strong> 先不挂绳、不带电，在座和门面作骑缝线，按实际拉力方向平稳加载到测得的工作力，重复核对线是否错开、底板翘起、螺钉松动。出现滑移停止。此检查不能证明长期承载。室内保留直接切断电机供电的开关和可独立卸力的机械快脱，避免接头弹射或卡在手指附近。</li>
+</ul>
+<h2>29　标记白线，系绳，检查手动通行</h2>
+<ol>
+<li>全部断电。在轮缘与固定底座各画一条对齐的白线，作为松绳起点。需要重新定位先卸载、按结构松开联接件，不能硬拧减速箱。按确认过的方向在轮孔固定绳头，沿槽单层铺放，从导环 G 到把手 A 的快脱扣。收好余绳，避免出现开放绳圈。</li>
+<li>把手自然静止，扣上接头和解开接头时，指针位置和斜舌伸出长度应相同。绳子略松。重新量 L，例如 S 为 40 mm、L 实量从 3 变成 5 mm，总行程就改为 45 mm。回到<a href="fit.html">测量单</a>核对。</li>
+<li>在挂绳和不挂绳两种状态分别手压把手，检查门的全开范围。手压时绳子变松，不能脱槽、绕轴、绊人。放手后把手和斜舌要能完全回弹。原钥匙和徒手开门不应受影响。断电后也应保持手动通行，有异常先拆回。</li>
+</ol>
+<h2>30　敞开门，第一次带动把手</h2>
+<p>一人管电机电源开关并观察斜舌，另一人操作手机。手、衣物和头发远离拉绳及卷轮。试验期间门保持敞开。先完成<a href="#device">接线与裸轴检查</a>和<a href="#phone">首次配对绑定</a>。首次配对只需一次。保留绑定记录后，每次重连仍需建立经过认证的加密连接。沿用三根控制线和公共地，不往主控上加传感器。再检查电机开关能直接切断驱动的电机供电。</p>
+<p>下文把两条蓝牙特征按 UUID 中的数字简称为 <strong>603</strong>（读取状态、订阅通知）和 <strong>602</strong>（写入指令）。不要按列表顺序猜。</p>
+<p>保持 <code>firmware/settings.py</code> 的 <code>OUTPUT_ENABLED = False</code>。先确认带载时有可控的短行程、足够的停稳间隔和匹配的放线量，给惯性滑行留出余量。拿不准就停在断电手拉检查这一步。不要直接套用空转时间或默认数字。先让旁边的人记下把手、轮缘白线、绳上记号和斜舌的位置。</p>
+<ul>
+<li>关电机，断开手机，关驱动逻辑并断开主控。只接电脑 USB。用<a href="#steps">主说明</a>第 09 段的环境与端口，编辑并保存参数。串口如已打开，先 Ctrl+] 退出。以下在 <code>kit-v7</code> 目录的终端执行。</li>
+</ul>
+<pre><code class="language-sh">python -m mpremote connect &quot;$PORT&quot; fs cp firmware/settings.py :/settings.py
+python -m mpremote connect &quot;$PORT&quot; repl
+</code></pre>
+<ul>
+<li>电机供电仍切断，按 Ctrl+C、Ctrl+D 重新载入程序。模拟模式下，用已绑定手机连接，在 603 读取 <code>SIM</code>，按<a href="#phone">手机操作说明</a>试一次，应收到 <code>SIM → TEST</code>。确认后断开手机。再在串口按 Ctrl+C，在 <code>&gt;&gt;&gt;</code> 后逐行执行。此步骤会启用真实输出。</li>
+</ul>
+<pre><code class="language-python">import main
+main.live(&#39;MOTOR&#39;)
+</code></pre>
+<ul>
+<li>保持串口程序运行。开驱动逻辑，检查待机。手机连接 <code>HL-</code> 加自己的六位设备号，读取（Read）603，想观察中间回执可先开通知（Notify），看到 <code>BENCH</code> 才继续。合上电机电源，电机应静止。</li>
+<li>确认人员离开运动区域，在 602 选有响应写入（Write Request），选择 HEX，输入 <strong><code>01</code> 一个字节</strong>，只发送一次。不要用文本格式。观察收绳、停、放的全过程。603 上的 <code>ACK</code> 表示程序接受请求，<code>DONE</code> 只表示计时结束。蓝牙写入成功本身不能证明把手已动。</li>
+<li><strong>每次连接只执行一次。</strong> 等程序结束、机械停稳并核对回位后，断开手机。下一轮重新连接、读状态。出现异响、跑偏、停转仍受力、夹具移位、跳槽或结果不明，立即切断电机电源，不用手阻挡，不重发。</li>
+<li>调参前先切电机、断开手机、关闭全部电源，等停稳再卸力并恢复同一机械起点。每次只改一个数。连续性测试时不扶正卷轮。</li>
+</ul>
+<h2>31　分开调时间</h2>
+<div class="sheet"><table>
+<thead>
+<tr>
+<th>要看什么</th>
+<th>一次只改一项</th>
+<th>什么时候停下来</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>斜舌还露出一点</td>
+<td><code>WIND_MS</code> 收线。排除松线过大、打滑和力矩不足，才考虑小幅增加</td>
+<td>斜舌刚好全部收回，停机滑行仍不撞底。到极限才能收净就停用</td>
+</tr>
+<tr>
+<td>斜舌收回后很快弹出</td>
+<td><code>WAIT_MS</code> 等待。仅当反转太早、停驱动后能保持且轮子停稳时才考虑延长</td>
+<td>弹簧自行带回，延时无助。防止后续反转倒绕，先换机构</td>
+</tr>
+<tr>
+<td>把手或白线回不去</td>
+<td><code>RELEASE_MS</code> 放线。先排除卡滞，再按白线运动方向核对少放或过放</td>
+<td>指针回原位，斜舌完全伸出，白线恢复，余绳不跳槽</td>
+</tr>
+<tr>
+<td>总耗时</td>
+<td><code>LIMIT_MS</code> 限制整轮，前三项均为正整数毫秒，三项之和必须严格小于它，且它不超过 5000 ms</td>
+<td>该值不检测位置或卡滞，也不用于调拉力</td>
+</tr>
+</tbody></table></div>
+<p><strong>举例。</strong> 需要 43 mm，实收 36 mm，差 7 mm，并不意味着加 7 ms。仅假设已在同等负载下验证 5 ms 的增量仍有停机余量，才从 80 ms 单次试到 85 ms。观察斜舌、滑行、再决定是否调整。记录实际数据，不能把示例数值直接写到门上。直流电机的速度随负载等条件变化，可查<a href="https://www.pololu.com/product/1117/faqs">直流电机转速与转矩曲线</a>。若每次少一点就压不到、再多一点就顶死，改用更慢的减速机构或重新选轮径，复查力矩、驱动和供电。不要靠堵转保持。</p>
+<p>慢动作只用于观察。按采集帧率计算，例如 120 帧每秒，斜舌完全缩回至重新露出共 12 帧，实际可推门时间仅 0.10 秒。程序等待多久，不保证把手就会保持多久。已自行完全回卷的机构不能继续用固定反转的程序。</p>
+<div class="sheet"><table>
+<thead>
+<tr>
+<th>轮次</th>
+<th>收 / 等 / 放 ms</th>
+<th>实收 mm</th>
+<th>斜舌是否全退、回弹</th>
+<th>白线、指针、余绳</th>
+<th>只改哪一项</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>2</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+<tr>
+<td>3</td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+<td></td>
+</tr>
+</tbody></table></div>
+<h2>32　不靠人帮忙复位，再切换为独立待机</h2>
+<p>门敞开，在临时模式下用同一组参数重复几轮，每轮重连后单独发一次指令，中途别扶正白线。如果白线连续朝同一边偏，或松量逐轮改变，先切电，查绳结、卷轮与输出轴的固定、绕线层数和供电。不能重复回到原位就不进入关门试验。临时模式测试结束后断电，复查徒手开门、机械钥匙及快脱卸力。先在卸绳状态验证上电静止，确保有独立切电手段。</p>
+<p>用电脑运行 <code>python3 door_demo.py</code>，Windows 可用 <code>py -3 door_demo.py</code>。它用模拟时钟调用控制固件。默认示例是 0 ms 收线、100 ms 关使能、1100 ms 放线、1200 ms 完成。第二次模拟在动作中断连，重连显示 <code>FAULT</code>。这是电脑模拟，不连接手机，也不驱动实物。</p>
+<p>完成上面各项后切断电机电源，断开手机，全部断电，只连电脑 USB。备份调好的时间。将 <strong><code>firmware/settings.py</code> 内 <code>OUTPUT_ENABLED = False</code> 改为 <code>OUTPUT_ENABLED = True</code></strong>，保留四个实测时间。退出串口，执行下行，只重传这个文件。</p>
+<pre><code class="language-sh">python -m mpremote connect &quot;$PORT&quot; fs cp firmware/settings.py :/settings.py
+</code></pre>
+<p>全部断电，拔掉电脑。主控改用能长期小电流工作的独立 5 V USB 电源，示例红板使用另一路稳压 5 V 逻辑电源和适配电机的限流电源，按<a href="bench-wiring.svg">接线图</a>共地，不把各路 5 V 输出并接。只用有保护的成品低压电源，按实际负载核验压降、启动、待机与发热。电源与线束固定在门扇内侧，不能从门缝拉线到墙上。全开、半开、关闭时检查干涉。</p>
+<h2>33　不用电脑，敞门复测</h2>
+<ol>
+<li>先卸绳，电机开关保持断开。给主控与驱动逻辑供电，用已绑定手机连接，在 603 读取 <code>TIMED</code>。这表示独立定时模式在待命。先不写入，验证电机通电和整机重新上电都不自行转动。全部断电后再接回绳索。</li>
+<li>一人守着断电开关，确认把手原位、白线和余绳。重新上电、连接并读取 <code>TIMED</code>。电机开关闭合后应仍然静止。按第 30 段在 602 有响应写入一次 HEX <code>01</code>，保持连接。看斜舌完全收回、把手回正、白线复原、绳松及斜舌重新伸出。</li>
+<li>建议至少连续三轮。每轮等到 <code>DONE</code> 并现场检查，确认正常才断开、重连并重复操作。中间不扶正。若要调参，先切电机、断开手机并关闭全部电源。只接 USB，恢复 <code>OUTPUT_ENABLED = False</code>，重传设置并重启，确认 <code>SIM</code> 后再按第 30 段调试。</li>
+<li><code>TIMED</code> 动作中检测到断连会停输出并锁定 <code>FAULT</code>。<strong>先切电机电源，勿靠重连继续。</strong> 切电不保证松绳。停稳后在室内卸力，核实把手、白线与斜舌。排除原因后重启，开着门重新验收。</li>
+</ol>
+<h2>34　门外直接用蓝牙 App，门内留人看护</h2>
+<ol>
+<li>室外的人带钥匙，另留备用出入路径。切断电机电源，用原来的方式试关、试开，检查门框侧压和扣合。正常出门不应依赖拆线、通电或手机。若快脱试过，断电接回后重新核对余量。</li>
+<li>室内的人守在独立断电开关旁。重新上电，在门敞开时再试一轮。确认回位后断开手机，轻合门，保持适用的未反锁状态。</li>
+<li>门外打开 <strong>nRF Connect for Mobile</strong>，找到并连接自己已绑定的 <code>HL-六位号</code>。按<a href="#phone">安卓或 iPhone 操作</a>在 603 读取状态。确认 <code>TIMED</code> 后才操作。若要求重新配对、读不到状态或看到 <code>FAULT</code>，用备用方式进门，先从室内检查。</li>
+<li>轻扶门，不用力顶。602 选 <strong>Write Request → HEX → <code>01</code></strong>，只发一次，保持连接。听到斜舌缩回或感到门扇松动，顺原方向轻推或拉，遇阻即停。等 <code>DONE</code> 再推可能已经回弹。</li>
+<li>门打开后先别关。等计时结束，确认把手、绳子、白线与斜舌复位，再断开手机。轻合门，不压把手，确认斜舌确实扣住。再试原钥匙与徒手开门。<strong>手机能连接、门能打开、机构能复位、关上能扣住，四项分开验收。</strong></li>
+</ol>
+<h2>35–36　按看到的现象排查</h2>
+<div class="sheet"><table>
+<thead>
+<tr>
+<th>现象</th>
+<th>处理</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>敞门能连，闭门搜不到</td>
+<td>先切电机电源，仅测通信。查主控供电和金属遮挡。断电移动天线位置再复测</td>
+</tr>
+<tr>
+<td>能找到设备，读 603 却提示认证或加密失败</td>
+<td>用备用方式进门，切断电机电源，核对绑定记录、蓝牙权限和设备号。设备名相同不代表有操作权限</td>
+</tr>
+<tr>
+<td>能读状态，收不到动作通知</td>
+<td>先切电核对实物。先手动重读 603 最新状态，若要自动收到通知还需在本轮写入之前订阅 603，602 用有响应写入，HEX 仅一个字节 <code>01</code>。已经发送过就不要重复写</td>
+</tr>
+<tr>
+<td>收到 <code>DONE</code>，门没动</td>
+<td>断电检查驱动供电、绳路、夹具滑动、门框侧压，以及是否很快回弹。不盲目加时</td>
+</tr>
+<tr>
+<td>回程对不齐、绳子越卷越紧</td>
+<td>切电卸力，查早回弹后倒绕、线叠层、轮子松动和电压变化。不能稳定回位就停用</td>
+</tr>
+<tr>
+<td><code>FAULT</code>、断连、超时或结果不明</td>
+<td>不要重发。先切电机电源，检查并卸力复位。定时模式检测到动作中断连或整轮超时会锁定到本次启动结束。空闲重连不会续跑。现场检查后再重启</td>
+</tr>
+<tr>
+<td>中途整机断电或异常重启</td>
+<td>故障状态可能已清除，实物未必回位。不自动续跑，也不能自动放松。先在室内检查。无人时使用备用钥匙</td>
+</tr>
+<tr>
+<td>第二天无响应</td>
+<td>由室内人员先切断电机电源，检查手机绑定、主控供电、待机耗电、底座和绳结</td>
+</tr>
+</tbody></table></div>
+<p>本版没有检测把手、轮轴、斜舌或门扇位置，也没有经过防拆、抗实时转发、耐久或整机安全验证。首次测试保留室内看护与备用钥匙。不能把它作为住宅唯一进出手段。是否增加位置检测可在完成基础实验后另行评估。</p>
+<a href="#steps">返回跟做顺序 ↑</a></section><section id="device"><h1>ESP32-C3 固件｜一次连接执行一轮</h1>
+<p>先看<a href="#steps">主手册</a>的工具和刷写步骤。手机使用<a href="#phone">现成的蓝牙 App</a>。电机与驱动必须可以独立断电。<code>OUTPUT_ENABLED</code> 只决定开机模式，无法隔离电源，手动调用 <code>bench</code> 或 <code>main.live</code> 仍能输出。</p>
+<div class="sheet"><table>
+<thead>
+<tr>
+<th>配置</th>
+<th>603 读取</th>
+<th>602 有响应写入一个字节 <code>01</code> 后</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>默认 <code>False</code>，已绑定</td>
+<td><code>SIM</code></td>
+<td><code>SIM → TEST</code>，无电机输出</td>
+</tr>
+<tr>
+<td>默认 <code>False</code>，串口临时开启驱动</td>
+<td><code>BENCH</code></td>
+<td><code>ACK → DONE</code>，重启回到模拟</td>
+</tr>
+<tr>
+<td>校准后改为 <code>True</code> 并重启</td>
+<td><code>TIMED</code></td>
+<td><code>ACK → DONE</code>，独立供电运行</td>
+</tr>
+</tbody></table></div>
+<p>上电、连接与读状态均不发动作。<code>DONE</code> 只代表程序按时间走完。没有传感器确认位置。</p>
+<h2>1　先确定板子和三根线</h2>
+<p>确认具体板型、闪存、芯片修订号和 USB 接口，再按 <a href="https://micropython.org/download/ESP32_GENERIC_C3/">ESP32_GENERIC_C3 的适用条件和刷机说明</a> 安装匹配的稳定版。该通用固件面向至少 4 MiB 闪存、芯片修订版 3 或更新的 C3。合宙经典串口版和 USB 直连版有区别，参照<a href="https://wiki.luatos.com/chips/esp32c3/board.html">板卡引脚和下载说明</a>。引脚号指 GPIO 编号。避开启动、闪存和已占用的引脚，包括直连 USB 用的 18 和 19。用外接 JTAG 时要另查 GPIO4～6 的占用情况。</p>
+<div class="sheet"><table>
+<thead>
+<tr>
+<th><code>settings.py</code></th>
+<th>控制器端示例</th>
+<th>L298N 模块的 A 路</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>ENA</td>
+<td>GPIO4</td>
+<td>ENA，拆使能跳帽</td>
+<td>低电平关闭 A 桥</td>
+</tr>
+<tr>
+<td>IN1</td>
+<td>GPIO5</td>
+<td>IN1</td>
+<td>方向一</td>
+</tr>
+<tr>
+<td>IN2</td>
+<td>GPIO6</td>
+<td>IN2</td>
+<td>方向二</td>
+</tr>
+<tr>
+<td>共地</td>
+<td>GND</td>
+<td>GND</td>
+<td>共同信号参考</td>
+</tr>
+</tbody></table></div>
+<p><strong>接线前拔掉 USB 和全部电源。</strong> <a href="bench-wiring.pdf">桌面接线图</a>采用独立的 6 V 限流电机电源和 5 V 稳压逻辑电源。它仅适用于拔掉 5V_EN 后允许外接逻辑电源的模块。 在驱动板的 ENA 信号端与 GND 间接外部下拉电阻（可先用 10 kΩ），复位期间也要测得可靠低电平。确认模块没有其他上拉把 ENA 拉高。不要把 5 V 接到任何 GPIO。ENA 跳帽和板载 5 V 稳压跳帽作用不同。不同模块的逻辑供电、稳压器、散热与续流保护都要按模块说明核对。<a href="https://www.st.com/resource/en/datasheet/l298.pdf">L298 数据手册</a>规定的是芯片参数。</p>
+<p>电机两根线接同一通道的 OUT1、OUT2。按电机额定电压、启动和堵转电流选兼容的驱动及限流电源，计入驱动压降。电机电源串接能直接切断该路电流的开关，靠近电源端设置匹配的过流保护。控制器单独用 USB 供电，驱动逻辑按模块说明供电，两边共地，避免两路 5 V 并接。不要从 USB 开发板或 GPIO 取电带电机。照片中的方块电池不作为选型依据。</p>
+<h2>2　只留 USB，先检查输出脚</h2>
+<ol>
+<li>用空白实验板。备份已有文件和程序，确认没有其他自动启动的脚本。只接 USB，驱动板和电机全部拔掉。</li>
+<li>按<a href="#steps">主说明</a>用 mpremote 连接实际串口。先将 <code>settings.py</code>、<code>driver.py</code>、<code>boot.py</code>、<code>bench.py</code> 保存到板上根目录。核对输出关闭后，重新上电。</li>
+<li>进入串口交互窗口，看到 <code>&gt;&gt;&gt;</code> 再输入下面两行。万用表选直流电压，黑笔接 GND，红笔先放在要测的 GPIO。建议用夹线防止探针碰到相邻排针。</li>
+</ol>
+<pre><code class="language-python">import bench
+bench.check()
+</code></pre>
+<p>按 IN1、IN2、ENA 依次测试。每脚拉高约 3 秒，拉低 1 秒，其他脚保持低电平。高时应靠近 3.3 V，低时靠近 0 V。每次可以只量一脚，重新运行 <code>bench.check()</code>。读数不对先核对 GPIO 和固件，别接电机。万用表可能漏掉复位瞬间的窄脉冲，有条件用示波器检查 ENA。</p>
+<h2>3　先测裸轴，再装卷轮</h2>
+<ol>
+<li>全部断电。按照上表接控制线和下拉。电机先不接，检查驱动逻辑供电，确认上电、重启时 ENA 保持低电平。<strong>接好驱动板后不要再运行 <code>bench.check()</code>。</strong></li>
+<li>再全部断电。固定电机，取下卷轮、绳线和负载，接 OUT1、OUT2。先开 USB，确认输出已关，再开驱动和电机电源。串口输入 <code>import bench</code>，以下命令分开执行，每次先确认轴已停。</li>
+<li>先输入 <code>bench.jog(1, 60, &#39;JOG&#39;)</code>。轴应短转一次，随后断使能。等轴完全停稳，再输入 <code>bench.jog(-1, 60, &#39;JOG&#39;)</code>，方向应相反。只允许 20～100 毫秒，按需从 20 开始。确认串是防误触提示，不提供身份鉴别。</li>
+<li>异响、不转、发热、意外重启或轴持续受力，先切断电机电源。检查电源限流、压降、通道、共地和方向脚。若方向相反，全部断电后对调该电机的两根线并重新空载验证。没有循环重试。</li>
+<li>测完先切断电机电源，再拔 USB。点动工具仅供空载手动检查。保持 <code>OUTPUT_ENABLED = False</code>。</li>
+</ol>
+<h2>4　只接 USB，先登记再模拟</h2>
+<p>按<a href="#steps">主手册</a>第 14–19 段传完七个文件，再按<a href="#phone">手机版</a>完成首次登记、断电重连和陌生手机拒绝实验。用手机读 603 确认 <code>SIM</code> 后，在 602 写一个字节 <code>01</code>，几秒后再读 603 得到 <code>TEST</code>。未通过就不连接动力。</p>
+<h2>5　用 USB 手动开启本次桌面电机实验</h2>
+<ol>
+<li>断开手机，全部断电。固定电机和卷轮，轮缘与底座各画一道对齐的白线。装好护罩，空转时不挂绳，手指和衣物远离转轴。先只开 USB。保持 <code>OUTPUT_ENABLED = False</code>，把 <code>WIND_MS</code> 和 <code>RELEASE_MS</code> 都改到 20，保存到板上并重启。确认串口显示 <code>SIM/TEST</code>。</li>
+<li><strong>电机电源物理切断，手机已断开。</strong> 在串口按 Ctrl+C 停止模拟，看到 <code>&gt;&gt;&gt;</code> 后逐行输入下面两行。不要把这两行写入任何开机文件。</li>
+</ol>
+<pre><code class="language-python">import main
+main.live(&#39;MOTOR&#39;)
+</code></pre>
+<ol start="3">
+<li>看到 <code>HL-</code> 加设备号和 <code>ACK/DONE</code> 后再接通驱动逻辑与电机电源。这一行是模式提示。电机此时应当静止。若出现报警或仍显示 <code>SIM/TEST</code>，保持电机断电并检查配置。若读到 <code>TIMED</code>，先把板上的配置恢复为 <code>False</code> 并重启。</li>
+<li>已登记手机重连，在 603 读到 <code>BENCH</code>，确认现场可执行，再往 602 有响应写入一次 HEX <code>01</code>。观察白线的移动方向、换向前是否停稳及最终停点。结束后重读 603。先核对实物再断开。每次连接只执行一轮。动作中断连会触发停机故障，正常完成后断连仍处于临时模式。</li>
+<li>调参或结束，先切断电机电源，再断驱动逻辑和 USB。停稳后才能试铺牵引绳，检查线是否单层沿切线入槽。再次空转前先卸绳。只上 USB，重启看到 <code>SIM/TEST</code>，这时再改参数。每次只调整一项，保存、重启、核对模拟模式，再从第 2 步重新确认。每次重启都需要手动开启实机模式，软件状态不能替代电源隔离。</li>
+</ol>
+<h2>6　从桌面调到门上</h2>
+<p>四个参数都在 <a href="firmware/settings.py">settings.py</a>。每次改值，先断开电机电源，用 USB 更新板上的同名文件并重启。先通过第 5 步验证临时模式，再考虑独立上电。</p>
+<div class="sheet"><table>
+<thead>
+<tr>
+<th>参数</th>
+<th>随包示例</th>
+<th>如何判断</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>WIND_MS</code></td>
+<td>100 毫秒</td>
+<td>正转收线。先从短行程试，标记起点，逐次观察收绳量。</td>
+</tr>
+<tr>
+<td><code>WAIT_MS</code></td>
+<td>1000 毫秒</td>
+<td>关使能等待。观察把手弹簧是否带动卷轮倒转，实际能推拉门的时间取决于机械回弹。</td>
+</tr>
+<tr>
+<td><code>RELEASE_MS</code></td>
+<td>100 毫秒</td>
+<td>反转放线。要按实测单独调，正反时间相等也可能返回不同距离。</td>
+</tr>
+<tr>
+<td><code>LIMIT_MS</code></td>
+<td>1800 毫秒</td>
+<td>从起转算起的整轮超时线，包含等待。到时仍未完成会关输出并报错。</td>
+</tr>
+</tbody></table></div>
+<p>四个参数均为正整数毫秒，须满足 <code>WIND_MS + WAIT_MS + RELEASE_MS &lt; LIMIT_MS &lt;= 5000</code>。含调度耗时，应留出余量。<strong>示例时长只供查看程序，不能直接当作你家的门把手参数。</strong></p>
+<ol>
+<li>获得安装许可，保持门敞开，有人在门内值守。按<a href="fit.html">测量单</a>和<a href="#steps">主说明</a>核对行程、拉力、安装位置和机械快拆。断电手动拉绳，确认把手、斜舌和卷轮都能自由回位，原有钥匙和室内开门功能可用。保留机械钥匙和独立切电手段。不可妨碍疏散。</li>
+<li>保持 <code>False</code>，用第 5 步的 <code>BENCH</code> 模式逐轮调试。每次从同一松绳记号开始。看清收、停、放各段，检查斜舌、绳子、卷轮和把手是否回原位，出现异响、卡滞、打滑或逐轮漂移就切电。<strong>若等待时已自行松回，反转可能倒绕。</strong> 先脱开机构重新设计，不要用长时间通电顶住把手。</li>
+<li>完成开门状态下的带载测试、断电手动开门和故障检查后，才把 <code>OUTPUT_ENABLED</code> 改为 <code>True</code>，其他时间参数沿用实测值。电机断电，只给主控供电并重启。串口应显示 <code>HL-六位设备号 TIMED</code>。手机重连，在 603 应读到 <code>TIMED</code>。确认上电和空闲重连都不产生输出。</li>
+<li>拔掉电脑，主控改用独立、适配的 USB 电源，按前面的供电顺序恢复供电。先保持门开着，确认静止，再用已绑定手机读到 TIMED 后在 602 写入一次 HEX 01。观察断使能后能否正常回弹和重新扣合。实测稳定后，才在门内有人、钥匙在手、可随时脱开机构的条件下试关门。不要把装置作为唯一进出方式。</li>
+<li>要改参数或停用，先切断电机电源，再断开手机和主控。只给主控接 USB，先不连接蓝牙，按 Ctrl+C 进入串口维护或用 mpremote 重新上传 <code>OUTPUT_ENABLED = False</code> 的配置，重启确认 <code>SIM</code>。切勿在电机通电时仅靠改配置来隔离电源。</li>
+</ol>
+<h2>7　程序怎么配合</h2>
+<ul>
+<li><code>boot.py</code>、<code>driver.py</code> 负责上电关闭输出与控制方向。<code>bench.py</code> 只用于手动测脚和裸轴点动。<code>settings.py</code> 存放引脚、模式和时间。</li>
+<li><code>pairing.py</code> 参考 <a href="https://docs.micropython.org/en/v1.27.0/library/bluetooth.html#pairing-and-bonding">MicroPython 配对说明</a> 与 <a href="https://github.com/micropython/micropython/blob/v1.27.0/extmod/nimble/modbluetooth_nimble.c">ESP32 的 NimBLE 实现</a>。要求有密钥存取回调、显示六位口令、加密认证、绑定及 16 字节密钥。依赖 NimBLE 的密钥结构，其他移植版或新固件可能不兼容。缺少回调、绑定记录损坏或未通过身份检查时，请停在 USB 排查。</li>
+<li><code>main.py</code> 在连接后启动安全过程，使用<a href="https://github.com/micropython/micropython/blob/v1.27.0/extmod/modbluetooth.h">加密和认证读写标志</a>。强制先认证再把写入交给 <code>handle_core.py</code>。控制逻辑只接受单字节 <code>01</code>，不把手机名称、MAC 地址或这一个字节当成口令。正常连接首次认证限 15 秒。读写编号和所有回执见<a href="quick.html">手机速查</a>。</li>
+<li><code>handle_core.py</code> 按收线、停使能、放线、停止顺序执行。动力模式在检测到动作中断连、失去认证或整轮超时时关输出并锁定 <code>FAULT</code>。切电、卸力、排查再重启，切电不保证自动松绳。无线断连有检测延迟。程序卡住时看门狗只能尝试复位，检测不到绳子卡住。</li>
+<li><code>/phone.bond</code> 和 <code>/phone.bond.tmp</code> 都是敏感文件。摘要校验只能发现意外损坏。不得拷给他人或上传，保持 WebREPL 和远程串口关闭。更新固件、改板或换手机前切断动力，参照<a href="#phone">换机说明</a>清除绑定，再重新验证。此项目没有云端撤销、人员身份核验或防物理拆机能力。</li>
+</ul>
+<a href="#steps">返回跟做顺序 ↑</a></section><section id="phone"><h1>用 nRF Connect for Mobile 操作门把手 · V7</h1>
+<p><strong>首次在室内用 USB 登记一台手机。以后在 App 里连上设备，读 603，核对模式，往 602 写一次 <code>01</code>，再读 603。</strong> 这里的 602、603 是蓝牙服务里两行数据的简称，下文有完整编号。</p>
+<p>使用 nRF Connect for Mobile，手机通过蓝牙直接连接附近的主控，无需注册开发者账号。App 是通用调试器，屏幕上不会有专门的「开门」按钮，也没有第二次确认。<strong>在实机模式下，最后按下发送就可能立即转动。</strong></p>
+<p>下列步骤根据 V7 固件和 Nordic 的公开说明整理。尚未用这块主控配合安卓或 iPhone 做实物联调。先在电机断电的情况下验证配对、重启重连和拒绝其他手机，全部通过后再按<a href="#door">门内安装与调试</a>继续。保留机械钥匙、手动通行和独立切电方式。</p>
+<h2>1　装对 App，先学会找设备</h2>
+<p>核对全名 <strong>nRF Connect for Mobile</strong> 和开发者 <strong>Nordic Semiconductor ASA</strong>。不要装成 nRF Connect Device Manager、nRF Toolbox 或桌面版。先装好 App、打开权限，再开始 60 秒登记。</p>
+<h3>安卓，包括小米手机</h3>
+<ol>
+<li>从 <a href="https://play.google.com/store/apps/details?id=no.nordicsemi.android.mcp">Google Play</a> 安装。手机没有 Google Play 时，可按 <a href="https://github.com/nordicsemi/Android-nRF-Connect">Nordic 官方说明</a>去<a href="https://github.com/nordicsemi/Android-nRF-Connect/releases">官方发布页</a>展开 Assets，选扩展名为 <code>.apk</code> 的安装包，不用下载源码压缩包。</li>
+<li>打开系统蓝牙。启动 App，按系统提示允许访问「附近的设备」。旧版安卓或部分机型扫描时还会请求定位权限或要求打开定位服务，按<a href="https://developer.android.com/develop/connectivity/bluetooth/bt-permissions">安卓权限说明</a>和本机提示检查。</li>
+<li>找到 <strong>Scanner</strong> 页和 <strong>SCAN</strong> 扫描按钮。等下一节串口打印设备名后再扫，找到同名设备，点 <strong>CONNECT</strong>。如果系统配对框没出现在前台，下拉通知栏查看蓝牙配对请求。</li>
+</ol>
+<h3>iPhone</h3>
+<ol>
+<li>从<a href="https://apps.apple.com/cn/app/nrf-connect-for-mobile/id1054362403">中国区 App Store</a>安装。请看商店「兼容性」一栏，核对时的 2.8.4 版要求 iOS 17 或更高版本。</li>
+<li>在「设置 → 蓝牙」打开蓝牙，允许 App 使用。若曾拒绝，在<a href="https://support.apple.com/zh-cn/102267">「设置 → 隐私与安全性 → 蓝牙」</a>找到该 App 并开启。</li>
+<li>进入 <strong>Scanner</strong>。若未在扫描，点开始扫描图标，Nordic 教程中为播放形的三角。等下一节串口打印设备名后，找到同名设备，点 <strong>Connect</strong>。配对码填在 iOS 的蓝牙配对弹窗中。</li>
+</ol>
+<p>两端都用 App 里的扫描页选设备。扫描时不需要到系统蓝牙列表手动找它，也不需要输入 MAC 地址。若有多个同名设备，先停下，只给自己正在调试的那一块主控上电。</p>
+<h2>2　第一次登记，全程断开电机电源</h2>
+<ol>
+<li><p>按<a href="#device">固件说明</a>把 V7 文件传到主控。确认<strong>板子上</strong>的 <code>settings.py</code> 保持 <code>OUTPUT_ENABLED = False</code>。拔掉驱动板及电机的电源，只用 USB 给主控供电。打开电脑上的 MicroPython 串口交互窗口。</p>
+</li>
+<li><p>未登记的板子启动时会打印 <code>NOT PAIRED. USB setup required. Keep motor power OFF.</code>，此时蓝牙没有广播，手机搜不到属于正常现象。看到 <code>&gt;&gt;&gt;</code> 后逐行输入下面两行，每行按一次回车。若当前还在运行模拟程序，先按 Ctrl+C 回到 <code>&gt;&gt;&gt;</code>。不要把提示符也输入进去。</p>
+<pre><code class="language-python">import main
+main.enroll(&#39;PAIR&#39;)
+</code></pre>
+</li>
+<li><p>看到串口打印 <code>HL-</code> 开头的设备名和 <code>PAIR</code>。横线后是六位十六进制字符，例如 <code>HL-A1B2C3</code>，实际以本机为准。<strong>现在有 60 秒，只允许一台手机连接一次。</strong> 按上一节对应手机的步骤扫描、连接。关掉其他正在尝试连接的手机或调试工具。</p>
+</li>
+<li><p>连接后主控主动发起配对。看电脑串口的 <code>PASSKEY</code> 一行，把后面的<strong>六位随机数字</strong>原样输进手机系统的配对框，开头的零也要填。设备名后六位和配对码用途不同。不要把配对码填进 App 的写入框。若没有六位码、只弹出简单确认框或要求核对另一组数字，先取消并排查。登记阶段不用读 603，更不要写 602。</p>
+</li>
+<li><p>看到串口明确打印 <code>SAVED. Reset the board.</code> 才算保存成功。等程序退出，手机如仍显示连接就断开。让主控断电再上电，电机继续断电。配对完成本身不会拉动。</p>
+</li>
+<li><p>再次从 App 扫描并连接同一台设备。此后手机系统应自动恢复已绑定的加密连接，无须每次输码。正常运行时，身份不匹配可能很快就断开，超过 15 秒仍未认证也会断开。若反复要求重新配对或连上很快断开，先看第 6 节，别用发送动作测试身份。</p>
+</li>
+</ol>
+<p><strong>不要公开真实配对码、设备名和地址。</strong> 配对信息保存在手机系统和主控里。不要分享板上的 <code>phone.bond</code>，也不要把它提交到仓库。绑定识别这台手机，不能区分拿着已解锁手机的不同人。</p>
+<h2>3　找到两行数据，先读再写</h2>
+<p>在已连接的设备页面，安卓查看远端服务列表，iPhone 进入 <strong>Client</strong> 视图。自定义服务可能显示为 Unknown Service，展开后按下面的完整 UUID 核对。大小写不影响识别，<strong>601、602、603 指第一段末三位</strong>。</p>
+<div class="sheet"><table>
+<thead>
+<tr>
+<th>简称</th>
+<th>完整 UUID</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>601</td>
+<td><code>5132b601-b229-4dbe-8be7-76effb68cf29</code></td>
+<td>展开这组服务</td>
+</tr>
+<tr>
+<td>603</td>
+<td><code>5132b603-b229-4dbe-8be7-76effb68cf29</code></td>
+<td>READ / NOTIFY，读取状态，可选订阅</td>
+</tr>
+<tr>
+<td>602</td>
+<td><code>5132b602-b229-4dbe-8be7-76effb68cf29</code></td>
+<td>WRITE，发出一次请求</td>
+</tr>
+</tbody></table></div>
+<h3>安卓怎样操作</h3>
+<ol>
+<li>在 <strong>603</strong> 行点单个向下箭头 <strong>Read</strong>，看更新后的 Value。多个下箭头通常用于订阅通知，手动读就够了。若首次测试没读到 <code>SIM</code>，停在这一步。</li>
+<li>确认现场可以执行后，在 <strong>602</strong> 行点向上箭头，打开写入框。选择十六进制字节输入，通常叫 <strong>Byte array</strong> 或 <strong>HEX</strong>。若有写入类型，选 <strong>Request</strong>，即有响应写入。只填 <code>01</code>，核对后点一次 <strong>SEND</strong>。</li>
+<li>等本轮时序结束，回到 <strong>603</strong> 再点单个向下箭头查看结果。需要刷新时只读 603。</li>
+</ol>
+<h3>iPhone 怎样操作</h3>
+<ol>
+<li>在 <strong>Client</strong> 中找到 <strong>603</strong>，点向下箭头 <strong>Read</strong>，看更新后的 Value。带横线的箭头可能用于订阅通知，可以略过。若首次测试没读到 <code>SIM</code>，先不要写。</li>
+<li>确认现场可以执行后，在 <strong>602</strong> 行选择写入。选择十六进制输入 <strong>Hex</strong>，若能选操作类型则用 <strong>Request / Write with response</strong>。只填 <code>01</code>，核对后点一次 <strong>Write</strong>。</li>
+<li>等本轮时序结束，回到 <strong>603</strong> 再点 <strong>Read</strong>。无须退出 App，也不要为了看结果重复写入。</li>
+</ol>
+<p><strong>两端都只发一个字节。</strong> 若输入框已经显示 <code>0x</code>，只补 <code>01</code>。不要选 UTF-8、ASCII、Command 或 Write Without Response，不要加引号、换行、定时发送或自动重试。文本“01”会变成 <code>30 31</code> 两个字节，板子只接受单字节 <code>01</code>。写入成功只表明蓝牙写操作得到回应，执行结果要看 603。</p>
+<h2>4　看懂 603，不用抢着截图</h2>
+<p>603 记录<strong>这次连接的最新值</strong>。读之前要确认仍是同一次连接。手动读可能直接看到最终值，错过中间的 <code>SIM</code> 或 <code>ACK</code> 很正常。想看中间变化，可在发送前订阅 603 的通知，再手动读一次确认起始模式。断开重连会重新显示模式，找不回上一轮的结果。</p>
+<p>如果 App 只显示十六进制，忽略开头的 <code>0x</code>、空格和字母大小写，对照下面两张表。</p>
+<div class="sheet"><table>
+<thead>
+<tr>
+<th>写入前的状态</th>
+<th>十六进制</th>
+<th>如何判断</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>SIM</td>
+<td><code>53 49 4D</code></td>
+<td>模拟。首次只在此状态测试，电机保持断电</td>
+</tr>
+<tr>
+<td>BENCH</td>
+<td><code>42 45 4E 43 48</code></td>
+<td>临时调试。USB 手动进入后可以实际驱动电机</td>
+</tr>
+<tr>
+<td>TIMED</td>
+<td><code>54 49 4D 45 44</code></td>
+<td>独立定时待命，写入后可以实际收绳和放绳</td>
+</tr>
+<tr>
+<td>LOCKED</td>
+<td><code>4C 4F 43 4B 45 44</code></td>
+<td>刚连接，尚未就绪。等 1～2 秒重读 603，持续出现就停止操作</td>
+</tr>
+<tr>
+<td>PAIR</td>
+<td><code>50 41 49 52</code></td>
+<td>在登记阶段，等串口确认保存并重启</td>
+</tr>
+<tr>
+<td>FAULT</td>
+<td><code>46 41 55 4C 54</code></td>
+<td>故障停用，先切断电机电源，现场排查</td>
+</tr>
+</tbody></table></div>
+<div class="sheet"><table>
+<thead>
+<tr>
+<th>请求后的状态</th>
+<th>十六进制</th>
+<th>如何判断</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>TEST</td>
+<td><code>54 45 53 54</code></td>
+<td>模拟时序结束，没有驱动电机</td>
+</tr>
+<tr>
+<td>ACK</td>
+<td><code>41 43 4B</code></td>
+<td>实机已接收，不能证明把手压下或斜舌收回</td>
+</tr>
+<tr>
+<td>DONE</td>
+<td><code>44 4F 4E 45</code></td>
+<td>定时程序结束，需人工检查实际动作和复位</td>
+</tr>
+<tr>
+<td>BAD DATA</td>
+<td><code>42 41 44 20 44 41 54 41</code></td>
+<td>数据格式不对。先断动力，回到模拟模式核对输入</td>
+</tr>
+<tr>
+<td>BUSY</td>
+<td><code>42 55 53 59</code></td>
+<td>正在执行，停止发送</td>
+</tr>
+<tr>
+<td>USED</td>
+<td><code>55 53 45 44</code></td>
+<td>本次连接已经用过。先查现场，不要靠重连补发</td>
+</tr>
+<tr>
+<td>TIMEOUT</td>
+<td><code>54 49 4D 45 4F 55 54</code></td>
+<td>时序超时，停止调试，检查配置和运行情况</td>
+</tr>
+<tr>
+<td>FAULT</td>
+<td><code>46 41 55 4C 54</code></td>
+<td>动作中断或异常，切断电机电源，排除故障后现场重启</td>
+</tr>
+</tbody></table></div>
+<h2>5　分三轮验证</h2>
+<p><strong>第一轮只测手机和主控。</strong> 断开电机电源。用已登记手机连上，读 603 得到 <code>SIM</code>，按第 3 节写入一次，等几秒后读到 <code>TEST</code>，这一轮就是 <code>SIM → TEST</code>。再断开手机，重启主控，确认同一部手机能重新连接并读到 <code>SIM</code>。断开已登记的手机，再用另一台未登记的手机尝试连接，它应被拒绝、读不到有效模式或自动断开。若能进入正常操作模式，立即停用。验证另一系统的正向流程要按第 6 节换绑，本版只登记一台。</p>
+<p><strong>第二轮在现场调试电机。</strong> 先断开手机，保持电机断电。参考<a href="#device">固件说明</a>，在 USB 交互窗口按 Ctrl+C，执行 <code>import main</code> 再临时运行 <code>main.live(&#39;MOTOR&#39;)</code>。用登记的手机重新连接，核对 603 显示 <code>BENCH</code>，确认手指、衣物远离机构，再按<a href="#door">门内安装与调试</a>的步骤供电，逐步完成空载和带载校准。每次只写一次，预期为 <code>ACK → DONE</code>。核对绳路、把手回位、斜舌伸缩和断电手动通行。未通过就留在这一步。</p>
+<p><strong>第三轮在门上验证。</strong> 校准通过后按固件说明启用独立定时模式。先开着门验证，首次关门时室内留人看护并能立即断电，门外的人带机械钥匙。连接、读 603 确认为 <code>TIMED</code>，准备好再发送。轻扶门体，不要用力顶门。听到斜舌收回时顺势轻推或拉门，遇阻即停。不要等 <code>DONE</code> 才推门。检查卷轮停转、绳子松开、把手回正和斜舌重新伸出。手机没有门位反馈，不能判断是否开门或锁好。</p>
+<p><strong>每次连接最多执行一轮。</strong> 正常结束后先检查实物，再点 Disconnect。确实需要下一轮时，重新连接并从读 603 开始。动作期间请把 App 留在前台，不主动断连。掉线、读不到最终值、只有 ACK、状态异常或动作不明时，切勿补发。请室内人员先切断电机电源，断电后检查绳路、把手、供电和实际行程。切电未必会松绳，断开蓝牙也不能代替直接切电。排除故障后在现场重启，从门敞开时重新验收。</p>
+<h2>6　登记失败、换机或丢失手机</h2>
+<ul>
+<li><strong>搜不到设备</strong>　确认是否已进入 60 秒登记窗口，或已登记并正常启动。查看串口设备名，检查蓝牙权限，断开其他手机的连接。不要把主控与附近同名设备混用。</li>
+<li><strong>首次登记超时、输错码或被打断</strong>　断开连接。若手机留下了失败的配对记录，按下文在系统里移除。确认主控未保存绑定后，保持电机断电，重启主控，从 USB 重新登记。仅有手机弹窗成功不等于板端保存成功。</li>
+<li><strong>串口提示 <code>Need inactive BLE</code> 或 <code>NimBLE secret storage callbacks unavailable</code></strong>　先只接 USB 断电重启。若依旧报错，按<a href="#device">固件说明</a>核对板型、固件版本与配对支持，保持电机断电。不要为绕过报错取消认证。</li>
+<li><strong>换手机、旧手机丢失、手机清除了蓝牙凭据或主控存档异常</strong>　先停用机构。手机端删除设备不能撤销主控中的绑定。只有在室内接触主控、经 USB 清除旧记录并重新登记，才能更换授权手机。</li>
+</ul>
+<p>清除前确认自己能手动进出，断开电机电源和手机连接。只通过 USB 给主控供电并重新上电，不要用手机连接。按 Ctrl+C 退出正在运行的蓝牙服务。将板端 <code>settings.py</code> 的 <code>OUTPUT_ENABLED</code> 恢复为 <code>False</code>，保存并重启，若服务自动运行就再按 Ctrl+C。看到 <code>&gt;&gt;&gt;</code> 后逐行运行下面的代码。</p>
+<pre><code class="language-python">import pairing
+pairing.forget(&#39;FORGET&#39;)
+</code></pre>
+<p>两行都执行完且没有报错后，断电重启，确认串口提示 <code>NOT PAIRED</code>。安卓在系统蓝牙设置里选该设备，点齿轮并取消配对。iPhone 在「设置 → 蓝牙」点设备旁的 ⓘ，选「忽略此设备」。若手机没有此记录可略过。回到第 2 节重新登记，重新做模拟和拒绝其他手机的检查。不要在门外尝试更换绑定。</p>
+<hr>
+<p>Nordic 的<a href="https://academy.nordicsemi.com/courses/bluetooth-low-energy-fundamentals/lessons/lesson-1-bluetooth-low-energy-introduction/topic/blefund-lesson-1-exercise-1/?version=v3.4.1">手机蓝牙操作图例</a>说明两端扫描、读值和订阅的差异。<a href="https://academy.nordicsemi.com/courses/bluetooth-low-energy-fundamentals/lessons/lesson-4-bluetooth-le-data-exchange/topic/blefund-lesson-4-exercise-3/">写入操作示例</a>区分有响应写入和无响应写入。<a href="https://academy.nordicsemi.com/courses/bluetooth-low-energy-fundamentals/lessons/lesson-5-bluetooth-le-security-fundamentals/topic/blefund-lesson-5-exercise-1/">配对示例</a>可对照系统输入码和移除绑定的步骤。示例使用其他开发板和数据，实际按本文的设备名、UUID 和 V7 触发方式操作。</p>
+<a href="#steps">返回跟做顺序 ↑</a></section></main><script>
+for(const pre of document.querySelectorAll('pre')){
+ if(pre.textContent.includes('erase-flash')||pre.textContent.includes('main.live')||pre.textContent.includes('pairing.forget')||pre.firstChild.className==='language-text')continue;
+ const button=document.createElement('button');button.textContent='复制这组命令';pre.after(button);
+ button.onclick=async()=>{try{await navigator.clipboard.writeText(pre.textContent.trim());button.textContent='已复制'}catch{let r=document.createRange();r.selectNodeContents(pre);let s=getSelection();s.removeAllRanges();s.addRange(r);button.textContent='已选中，请手动复制'}}
+}
+</script></html>

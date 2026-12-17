@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="210mm" height="297mm" viewBox="0 0 1050 1485" role="img" aria-labelledby="title desc" lang="zh-CN">
+  <title id="title">ESP32-C3 与 L298N A 路桌面实验接线图</title>
+  <desc id="desc">主控板由 USB 供电。GPIO4 接 ENA 并用 10 千欧电阻下拉到公共地，GPIO5 接 IN1，GPIO6 接 IN2。取下 ENA 和 5V_EN 跳帽。电机电源正极经开关接 VS，外接稳压 5 伏给 VSS。主控和驱动的地以及两路外接电源的负极共地。仅限明确支持该接法的驱动模块。</desc>
+  <style>
+    text{font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC","Source Han Sans SC",sans-serif;font-size:24px;fill:#153633}
+    .head{font-size:43px;font-weight:700}.title{font-size:29px;font-weight:700}.b{font-weight:700}.sm{font-size:21px}
+    .sig{fill:#215c9d}.pwr{fill:#a44110}.gnd{fill:#006b60}.out{fill:#694390}.dim{fill:#46615d}
+    .wire{fill:none;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+    .signal{stroke:#215c9d}.power{stroke:#bc5019}.ground{stroke:#007366}.motor{stroke:#775099}
+    .rule{fill:none;stroke:#a1bdb7;stroke-width:2}
+  </style>
+  <rect width="1050" height="1485" fill="white"/>
+  <text x="55" y="80" class="head">主控板、驱动板和电机怎么接？</text>
+  <text x="995" y="78" text-anchor="end" class="gnd b">桌面实验　/　A 路</text>
+  <g class="wire">
+    <path class="signal" d="M59 129H116"/>
+    <path class="power" d="M295 129H352"/>
+    <path class="motor" d="M522 129H579"/>
+    <path class="ground" d="M761 129H818"/>
+  </g>
+  <text x="131" y="137">控制信号</text>
+  <text x="367" y="137">供电</text>
+  <text x="594" y="137">电机输出</text>
+  <text x="833" y="137">公共地</text>
+  <rect x="55" y="173" width="940" height="106" rx="14" fill="#fff2e4"/>
+  <text x="77" y="213" class="b pwr">先断开全部电源。确认驱动板说明书明确支持以下接法。</text>
+  <text x="77" y="253">取下 5V_EN 后，模块的 5V 端可作电源输入。无法确认时，先别接电。</text>
+
+  <!-- Motor and logic power supplies have separate positives. -->
+  <g fill="#fff7ed" stroke="#da9a70" stroke-width="2.5">
+    <rect x="55" y="434" width="214" height="91" rx="13"/>
+    <rect x="662" y="323" width="290" height="88" rx="13"/>
+    <rect x="733" y="449" width="219" height="88" rx="13"/>
+  </g>
+  <g text-anchor="middle">
+    <text x="162" y="473" class="pwr b">USB 数据线</text>
+    <text x="162" y="505" class="sm">主控供电</text>
+    <text x="807" y="359" class="pwr b">6 V 限流电源</text>
+    <text x="807" y="395" class="sm">电机供电</text>
+    <text x="843" y="487" class="pwr b">5 V 稳压电源</text>
+    <text x="843" y="518" class="sm">外接逻辑供电</text>
+    <text x="684" y="376" class="pwr title">+</text>
+    <text x="930" y="376" class="gnd title">−</text>
+    <text x="754" y="502" class="pwr title">+</text>
+    <text x="930" y="502" class="gnd title">−</text>
+    <text x="414" y="356" class="pwr b">电机开关</text>
+    <text x="414" y="389" class="sm dim">先断开</text>
+    <text x="502" y="557" class="b pwr">VS</text>
+    <text x="663" y="557" class="b pwr">VSS</text>
+  </g>
+  <g class="wire power">
+    <path d="M162 525V598 M540 598V367L611 328 M617 367H662 M703 598V493H733"/>
+    <circle cx="540" cy="367" r="7" fill="#fff"/>
+    <circle cx="617" cy="367" r="7" fill="#fff"/>
+  </g>
+  <g fill="#bc5019">
+    <circle cx="662" cy="367" r="7"/><circle cx="733" cy="493" r="7"/>
+  </g>
+  <g fill="#f6f9f8" stroke="#a1bdb7" stroke-width="2.5">
+    <rect x="55" y="598" width="214" height="363" rx="14"/>
+    <rect x="470" y="598" width="300" height="363" rx="14"/>
+  </g>
+  <path class="rule" d="M55 661H269 M470 661H770 M55 895H269 M470 895H770"/>
+  <g fill="#bc5019">
+    <circle cx="162" cy="598" r="7"/><circle cx="540" cy="598" r="7"/><circle cx="703" cy="598" r="7"/>
+  </g>
+  <g text-anchor="middle">
+    <text x="162" y="640" class="title">ESP32-C3</text>
+    <text x="620" y="640" class="title">L298N　A 路</text>
+    <text x="162" y="940" class="b gnd">GND</text>
+    <text x="620" y="940" class="b gnd">GND</text>
+  </g>
+  <g text-anchor="end">
+    <text x="238" y="720" class="sig b">GPIO5</text>
+    <text x="238" y="790" class="sig b">GPIO6</text>
+    <text x="238" y="860" class="sig b">GPIO4</text>
+    <text x="748" y="720" class="out b">OUT1</text>
+    <text x="748" y="860" class="out b">OUT2</text>
+  </g>
+  <text x="493" y="720" class="sig b">IN1</text>
+  <text x="493" y="790" class="sig b">IN2</text>
+  <text x="493" y="860" class="sig b">ENA</text>
+  <g text-anchor="middle">
+    <text x="368" y="696" class="sm sig">方向 1</text>
+    <text x="368" y="766" class="sm sig">方向 2</text>
+    <text x="368" y="836" class="sm sig">使能</text>
+  </g>
+  <path class="wire signal" d="M269 712H470 M269 782H470 M269 852H470 M332 852V904"/>
+  <g class="sig">
+    <circle cx="269" cy="712" r="7"/><circle cx="470" cy="712" r="7"/>
+    <circle cx="269" cy="782" r="7"/><circle cx="470" cy="782" r="7"/>
+    <circle cx="269" cy="852" r="7"/><circle cx="470" cy="852" r="7"/>
+    <circle cx="332" cy="852" r="8"/>
+  </g>
+  <rect x="321" y="904" width="22" height="64" stroke="#153633" stroke-width="4" fill="#fff"/>
+  <text x="363" y="928" class="b">10 kΩ</text>
+  <text x="363" y="964" class="sm">下拉</text>
+  <path class="wire motor" d="M770 712H876V734 M770 852H876V830"/>
+  <circle cx="770" cy="712" r="7" class="out"/><circle cx="770" cy="852" r="7" class="out"/>
+  <circle cx="876" cy="782" r="48" fill="#f4edf9" stroke="#775099" stroke-width="4"/>
+  <text x="876" y="797" class="head out" text-anchor="middle">M</text>
+  <text x="876" y="904" class="out b" text-anchor="middle">直流减速电机</text>
+  <path class="wire ground" d="M162 961V1020H987V367H952 M952 493H987 M332 968V1020 M620 961V1020"/>
+  <g class="gnd">
+    <circle cx="162" cy="961" r="7"/><circle cx="620" cy="961" r="7"/>
+    <circle cx="332" cy="1020" r="8"/><circle cx="620" cy="1020" r="8"/>
+    <circle cx="952" cy="367" r="7"/><circle cx="952" cy="493" r="7"/><circle cx="987" cy="493" r="8"/>
+  </g>
+  <text x="525" y="1074" class="b gnd" text-anchor="middle">四处共地　·　主控 GND、驱动 GND、6 V 负极、5 V 负极相连</text>
+  <rect x="55" y="1117" width="940" height="274" rx="16" fill="#eef5f2"/>
+  <text x="80" y="1164" class="title gnd">上电前，顺着图再查一遍</text>
+  <text x="80" y="1212" class="b">01</text>
+  <text x="138" y="1212">取下 ENA 跳帽，GPIO4 接 ENA。从这根线上分支，经 10 kΩ 接地。</text>
+  <text x="80" y="1262" class="b">02</text>
+  <text x="138" y="1262">取下 5V_EN 跳帽，外部稳压 5 V 接逻辑端 VSS。主控只用 USB 供电。</text>
+  <text x="80" y="1312" class="b">03</text>
+  <text x="138" y="1312">6 V 正极经开关接电机电源端 VS。电机两根线分别接 OUT1 和 OUT2。</text>
+  <text x="80" y="1362" class="b">04</text>
+  <text x="138" y="1362">两路外接电源的正极分开。先让卷轮空转测试，暂时不挂绳。</text>
+  <text x="55" y="1434" class="sm dim">教学新方案　/　按端子名称和模块说明核对。图中位置为示意，与实物排列可能不同。</text>
+</svg>

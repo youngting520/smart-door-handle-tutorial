@@ -1,0 +1,48 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>手机操作速查 · 蓝牙拉动门把手</title><style>
+*{box-sizing:border-box}body{background:#f5f5ef;color:#1b3734;margin:0;font:16px/1.63 system-ui,"PingFang SC","Microsoft Yahei",sans-serif}
+main{max-width:570px;margin:auto;padding:22px 17px 60px}nav,footer{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;font-size:14px}a{color:#006655;text-underline-offset:4px}
+h1{font-size:clamp(24px,6.7vw,32px);margin:9px 0 2px;letter-spacing:-.03em;line-height:1.35}h2{font-size:19px;margin:22px 0 6px}p{margin:4px 0 10px}code,b{font-weight:650}code{font:600 15px/1.6 ui-monospace,"Menlo",monospace;color:#006655}small{font-size:14px;display:block;color:#49635f}
+ol{border:1px solid #d1ded5;background:white;padding:0 15px;list-style:none;border-radius:18px;margin:16px 0 10px}
+li{padding:12px 0}li+li{border-top:1px solid #d1ded5}li strong{color:#006655;font-size:19px}aside{background:#fae7d5;color:#71380c;padding:12px 15px;border-radius:13px;font-size:15px}
+.demo{background:#e3ede7;border-radius:15px;padding:13px 14px 7px}button{background:transparent;color:#17453d;padding:10px 15px;border-radius:9px;border:1px solid #789a8d;font-weight:600;font-size:15px;cursor:pointer}
+button[aria-pressed=true]{background:#00594b;color:#fff;border-color:#00594b}output{display:block;margin-top:7px;font:650 17px/1.6 ui-monospace,monospace}dl{margin:9px 0 22px}dt{border-top:1px solid #c7d6cd;padding-top:9px;display:flex;flex-wrap:wrap;gap:6px 15px;justify-content:space-between}dd{margin:2px 0 11px;color:#465e58;font-size:14px}footer{border-top:1px solid #c7d6cd;padding-top:15px}
+</style></head><body><main>
+<nav><b>V7　/　手机速查</b><a href="START.html#phone">首次登记与换机 ↗</a></nav>
+<h1>先读 603，再写 602</h1>
+<small>nRF Connect for Mobile　·　安卓与 iPhone</small>
+<ol>
+<li><strong>1　连接自己的设备</strong><br>选 <code>HL-</code> 加自己的六位设备号，点 Connect。展开 <code>5132b601</code> 开头的服务。看第一段编号，别凭行数猜。</li>
+<li><strong>2　读 603　·　Read</strong><br>找 <code>5132b603</code>，首次只测 <b>SIM</b>，断开电机电源。<b>BENCH</b> 是临时调试，<b>TIMED</b> 是独立定时模式。后两者会带动电机。</li>
+<li><strong>3　写 602　·　Write Request</strong><br>找 <code>5132b602</code>，选有响应写入。格式选 <b>HEX</b> 或 <b>Byte array</b>，只填 <code>01</code>。确认现场允许动作，再点一次 SEND 或 Write。</li>
+<li><strong>4　再读 603　·　Read</strong><br>保持连接。模拟结束看 <code>TEST</code>，实机计时结束看 <code>DONE</code>。检查实物和回位，再断开。每次连接只执行一轮。</li>
+</ol>
+<aside><b>没看到结果，只重读，不补发。</b> DONE 无法证明门已打开。异常时由室内人员先切断电机电源，检查绳子、把手和锁舌。</aside>
+<h2>同样打 01，发出去有什么不同？</h2><div class="demo">
+<button aria-pressed="true" id="hex">HEX　01</button> <button aria-pressed="false" id="txt">文本　01</button>
+<output aria-live="polite">01　·　一个字节</output><p id="msg">符合指令格式。仅已通过绑定检查的连接可执行。</p>
+</div><small>这里只演示字节格式，网页不会连接蓝牙或发送指令。</small>
+<h2>603 显示的是一串数字？</h2><p>忽略 0x、空格与字母大小写，找对应的状态。要看中间回执，可以在写入前订阅 603 的 Notify。</p><dl>
+<dt><b>SIM</b><code>53 49 4D</code></dt><dd>模拟。首次只在此状态测试，电机保持断电</dd>
+<dt><b>TEST</b><code>54 45 53 54</code></dt><dd>模拟时序结束，没有驱动电机</dd>
+<dt><b>BENCH</b><code>42 45 4E 43 48</code></dt><dd>临时调试。USB 手动进入后可以实际驱动电机</dd>
+<dt><b>TIMED</b><code>54 49 4D 45 44</code></dt><dd>独立定时待命，写入后可以实际收绳和放绳</dd>
+<dt><b>ACK</b><code>41 43 4B</code></dt><dd>实机已接收，不能证明把手压下或斜舌收回</dd>
+<dt><b>DONE</b><code>44 4F 4E 45</code></dt><dd>定时程序结束，需人工检查实际动作和复位</dd>
+<dt><b>BAD DATA</b><code>42 41 44 20 44 41 54 41</code></dt><dd>数据格式不对。先断动力，回到模拟模式核对输入</dd>
+<dt><b>BUSY</b><code>42 55 53 59</code></dt><dd>正在执行，停止发送</dd>
+<dt><b>USED</b><code>55 53 45 44</code></dt><dd>本次连接已经用过。先查现场，不要靠重连补发</dd>
+<dt><b>LOCKED</b><code>4C 4F 43 4B 45 44</code></dt><dd>刚连接，尚未就绪。等 1～2 秒重读 603，持续出现就停止操作</dd>
+<dt><b>PAIR</b><code>50 41 49 52</code></dt><dd>在登记阶段，等串口确认保存并重启</dd>
+<dt><b>TIMEOUT</b><code>54 49 4D 45 4F 55 54</code></dt><dd>时序超时，停止调试，检查配置和运行情况</dd>
+<dt><b>FAULT</b><code>46 41 55 4C 54</code></dt><dd>动作中断或异常，切断电机电源，排除故障后现场重启</dd>
+</dl><footer><a href="START.html#phone">手机操作详解</a><a href="START.html#door">门上调试</a><a href="START.html">跟做手册</a></footer>
+</main><script>
+const buttons=document.querySelectorAll('button');
+buttons.forEach(btn=>btn.onclick=()=>{
+  const hex=btn.id==='hex';
+  buttons.forEach(b=>b.setAttribute('aria-pressed',String(btn===b)));
+  document.querySelector('output').textContent=hex?'01　·　一个字节':'30 31　·　两个字节';
+  document.querySelector('#msg').textContent=hex?'符合指令格式。仅已通过绑定检查的连接可执行。':'文字 0 和 1 分别编码。模拟待命时会得到 BAD DATA。';
+})
+</script></body></html>
